@@ -87,6 +87,11 @@
     if (h > 0) { return h + ' h ' + m + ' min'; }
     return m > 0 ? m + ' min' : 'under 1 min';
   }
+  function hoursMins(seconds) {   // goal pace stays in hours past a day: "35 h 27 min", never "1 d 11 h"
+    seconds = Math.max(0, Math.round(seconds));
+    var h = Math.floor(seconds / 3600), m = Math.floor((seconds % 3600) / 60);
+    return h > 0 ? h + ' h ' + m + ' min' : m + ' min';
+  }
   function hm(seconds) { seconds = Math.max(0, Math.floor(seconds)); return Math.floor(seconds / 3600) + ' h ' + Math.floor((seconds % 3600) / 60) + ' m'; }
   function ago(seconds) { return seconds < 60 ? 'just now' : mins(seconds) + ' ago'; }
   // base 1000 for disk and network (as macOS shows them), 1024 for memory (a 16 GB Mac must read "16 GB")
@@ -664,14 +669,14 @@
     setClass($('ck-goal-fill'), 'ub-fill ' + cls);
     $('ck-goal-fill').style.width = Math.min(100, done / target * 100).toFixed(1) + '%';
     var pace = done >= target ? 'Goal reached' : Math.abs(gap) < 0.5 ? 'On pace' :
-      mins(Math.abs(gap) * 3600) + (gap > 0 ? ' ahead' : ' behind');
+      hoursMins(Math.abs(gap) * 3600) + (gap > 0 ? ' ahead' : ' behind');
     setText('ck-goal-pace', pace);
     setClass($('ck-goal-pace'), 'ck-goal-pace num ' + cls);
     // today on the goal's projects, against its daily share on a working day (100 h / 22 days = 4 h 33 m)
     var todayS = (g.today_s || 0) + (g.running ? extra : 0), dow = now.getDay(), weekday = dow !== 0 && dow !== 6;
     var perDayS = g.working_days ? Math.round(target * 3600 / g.working_days / 60) * 60 : 0, met = false, line;
-    if (perDayS && weekday) { met = todayS >= perDayS; line = 'Today ' + hm(todayS) + ' of ' + hm(perDayS); }
-    else { line = 'Today ' + hm(todayS) + (perDayS ? ' · weekend' : ''); }
+    if (perDayS && weekday) { met = todayS >= perDayS; line = hm(todayS) + ' of ' + hm(perDayS) + ' today'; }
+    else { line = hm(todayS) + ' today' + (perDayS ? ' · weekend' : ''); }
     setText('ck-goal-today', line);
     setClass($('ck-goal-today'), 'ck-goal-today num' + (met ? ' c-good' : ''));
   }
