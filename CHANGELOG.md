@@ -4,20 +4,14 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-02
+
 ### Added
 - Weather details as on the phone widget: feels like, UV by day, high and low after sunset (tomorrow's until
   midnight), the next sunset or sunrise, rain chance from 20%; "Everything at once" as a Design option.
 - Sessions from every Claude account on the Mac, read from Claude Code's session registry, with the account named
   when two are open; the list survives helper restarts and drops closed terminals after 15 quiet minutes.
 - Usage for every account: one bar per window (5-hour, weekly) with time left when two or more accounts report.
-
-### Changed
-- `usage_account` is replaced by `usage_accounts` (empty = every account found) and `account_labels`.
-- Weather coordinates go out at two decimals.
-
-## [0.2.0] - 2026-12-02
-
-### Added
 - MIT license, contributing and security notes; the project is open source.
 - `launchd/desk-panel.plist.example`, a LaunchAgent template for any Mac.
 - Direction B page: six iOS Home Screen style tiles (clock, weather, Claude weekly usage, Claude Code sessions,
@@ -28,11 +22,12 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Home-screen icon and favicon.
 
 ### Changed
+- Weather coordinates go out at two decimals.
 - README covers setup on any Mac: hook table, the status line usage contract, security notes.
 - Weather glyph is a yellow sun or pale moon by default; the white outline stays as a Design option.
 - Narrow layouts: one scrolling column under 600 px wide (phone, Split View, zoom), two columns in phone landscape,
   one page scroll in portrait.
-- Claude usage shows the weekly limit only, with time left ("3 days / 5 hours left").
+- One Claude account shows its weekly limit as a ring with time left ("3 days / 5 hours left").
 - The clock scales to fit its box (Safari 12 draws the font wider).
 
 ### Fixed
