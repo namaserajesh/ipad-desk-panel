@@ -135,8 +135,8 @@
     var conn = shownConn();
     var classes = {
       'theme-dark': (prefs.theme || 'dark') === 'dark', 'theme-light': prefs.theme === 'light',
-      'night': isNight() && (prefs.night || 'red') !== 'off',
-      'night-dim': prefs.night === 'dim', 'night-red': (prefs.night || 'red') === 'red',
+      'night': isNight() && (prefs.night || 'dim') !== 'off',   // Dim by default; Red only when picked in Settings
+      'night-dim': (prefs.night || 'dim') === 'dim', 'night-red': prefs.night === 'red',
       'clock-light': d('clockWeight') === 'light', 'seconds-show': d('seconds') === 'show',
       'weather-plain': d('weather') === 'plain', 'wx-icon-color': d('weatherIcon') === 'color',
       'portrait': portrait, 'narrow': narrow,
@@ -847,7 +847,7 @@
     var night = (state.data && state.data.night) || [22, 7];
     setText('set-night-l', 'At night, ' + hourLabel(night[0]) + ' to ' + hourLabel(night[1]));
     var groups = document.querySelectorAll('#settings [data-setting]');
-    var values = { theme: prefs.theme || 'dark', night: prefs.night || 'red', clock: clock24() ? '24' : '12' };
+    var values = { theme: prefs.theme || 'dark', night: prefs.night || 'dim', clock: clock24() ? '24' : '12' };
     for (var i = 0; i < groups.length; i++) {
       var btns = groups[i].querySelectorAll('.seg-btn');
       for (var j = 0; j < btns.length; j++) {

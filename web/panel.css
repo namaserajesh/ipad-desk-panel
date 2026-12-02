@@ -73,6 +73,8 @@ body {
   --aqi-4: hsl(35, 100%, 52%); --aqi-5: hsl(3, 100%, 61%); --aqi-6: hsl(345, 70%, 45%);
   --wx-sun: hsl(50, 100%, 52%);
   --wx-moon: hsl(48, 60%, 88%);
+  --wx-cloud: hsl(210, 25%, 96%);
+  --wx-rain: hsl(205, 95%, 64%);
   --track-alpha: 0.22;
   --sky-clear-1: hsl(209, 72%, 46%);
   --sky-clear-2: hsl(214, 70%, 34%);
@@ -142,6 +144,8 @@ body.night.night-dim {
   --aqi-4: hsl(35, 55%, 48%); --aqi-5: hsl(3, 55%, 50%); --aqi-6: hsl(345, 40%, 40%);
   --wx-sun: hsl(50, 50%, 46%);
   --wx-moon: hsl(48, 20%, 66%);
+  --wx-cloud: hsl(220, 8%, 64%);
+  --wx-rain: hsl(205, 40%, 52%);
   --sky-clear-1: hsl(212, 40%, 22%);
   --sky-clear-2: hsl(216, 40%, 13%);
   --sky-grey-1: hsl(212, 10%, 20%);
@@ -183,6 +187,8 @@ body.night.night-red {
   --aqi-4: hsl(0, 100%, 60%); --aqi-5: hsl(0, 100%, 60%); --aqi-6: hsl(0, 100%, 60%);
   --wx-sun: hsl(0, 100%, 62%);
   --wx-moon: hsl(0, 100%, 62%);
+  --wx-cloud: hsl(0, 100%, 62%);
+  --wx-rain: hsl(0, 100%, 62%);
   --track-alpha: 0.28;
   --sky-clear-1: hsl(0, 60%, 9%); --sky-clear-2: hsl(0, 60%, 5%);
   --sky-grey-1: hsl(0, 60%, 9%); --sky-grey-2: hsl(0, 60%, 5%);
@@ -305,6 +311,18 @@ body.weather-plain .t-weather { background: var(--tile-bg); color: var(--color-t
 .wx-icon { position: absolute; right: 16px; top: 16px; width: 26px; height: 26px; stroke-width: 2.2; }
 body.wx-icon-color .wx-icon.is-sun { color: var(--wx-sun); fill: var(--wx-sun); }
 body.wx-icon-color .wx-icon.is-moon { color: var(--wx-moon); fill: var(--wx-moon); }
+/* Multicolor weather parts (iOS style). The classes sit on paths inside the sprite symbols; a <use> clone is styled
+   inside its own subtree, where a selector cannot see body, so the on/off switch travels in inherited variables. */
+body { --wxc-cloud: currentColor; --wxc-cloud-fill: none; --wxc-sun: currentColor; --wxc-moon: currentColor;
+  --wxc-moon-fill: none; --wxc-rain: currentColor; }
+body.wx-icon-color { --wxc-cloud: var(--wx-cloud); --wxc-cloud-fill: var(--wx-cloud); --wxc-sun: var(--wx-sun);
+  --wxc-moon: var(--wx-moon); --wxc-moon-fill: var(--wx-moon); --wxc-rain: var(--wx-rain); }
+body.wx-icon-color.weather-plain { --wxc-cloud: currentColor; --wxc-cloud-fill: none; }   /* white vanishes on a light plain tile */
+.wx-c-cloud { stroke: var(--wxc-cloud); fill: var(--wxc-cloud-fill); }
+.wx-c-sun, .wx-c-bolt { stroke: var(--wxc-sun); }
+.wx-c-moon { stroke: var(--wxc-moon); fill: var(--wxc-moon-fill); }
+.wx-c-rain { stroke: var(--wxc-rain); }
+.wx-c-snow, .wx-c-fog { stroke: var(--wxc-cloud); }
 .wx-foot { margin-top: auto; font-size: 14px; font-weight: 600; line-height: 1.3; min-width: 0; }
 .wx-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wx-msg { margin-top: 10px; font-size: 15px; font-weight: 600; }

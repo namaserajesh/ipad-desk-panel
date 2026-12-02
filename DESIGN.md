@@ -56,9 +56,12 @@ Tracks use the same hue at 22 % alpha. Weather is the one tile with its own fill
 AQI uses India's NAQI bands, shown as a dot only (the words carry the meaning): Good `#30d158`, Satisfactory
 `hsl(90, 60%, 55%)`, Moderate `#ffd60a`, Poor `#ff9f0a`, Very poor `#ff453a`, Severe `hsl(345, 70%, 45%)`.
 
-The weather glyph is a yellow sun (`--wx-sun`) or a pale moon (`--wx-moon`); Dim lowers both, Red turns both red.
+The weather glyph is multicolor, as on iOS: yellow sun and lightning (`--wx-sun`), pale moon (`--wx-moon`), white
+clouds, fog and snow (`--wx-cloud`), blue rain (`--wx-rain`). Dim lowers them all, Red turns them red. On the plain
+tile the clouds fall back to the text color.
 
-Night (22:00 to 07:00): Red turns every role red on near-black; Dim lowers every role. Night never changes layout.
+Night (22:00 to 07:00): Dim (the default) lowers every role and keeps each widget's hue; Red, only when picked in
+Settings, turns every role red on near-black. Night never changes layout.
 
 ## Type
 
@@ -139,3 +142,5 @@ Sentence case. Buttons are verbs. No exclamation marks, no emoji, no trailing pe
 - 2026-12-02: Sessions and usage from both Claude accounts on this Mac; the TechLila account shows its 5-hour and weekly limits (Rajesh Namase, 2026-12-02).
 - 2026-12-02: Usage bars use traffic-light colors, green, amber and red by the usage thresholds, not the Claude hue (Rajesh Namase, 2026-12-02: "can we use proper green/red bars there?").
 - 2026-12-02: Weather lines read condition, then sunset or sunrise, then UV (or high/low at night), then AQI (Rajesh Namase, 2026-12-02: "show Sunset then UV then AQI").
+- 2026-12-02: Weather icons in color for every condition, clouds and rain included (Rajesh Namase, 2026-12-02: "Show the weather icon in color for clouds too").
+- 2026-12-02: Night style defaults to Dim; Night Red stays in Settings but is never the default (Rajesh Namase, 2026-12-02: "I don't want to use Night red for widgets").

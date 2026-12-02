@@ -22,7 +22,7 @@
     ] },
     { title: 'Theme', rows: [
       { pref: 'theme', fallback: 'dark', name: 'Appearance', target: 'board', opts: [['dark', 'Dark'], ['light', 'Light']] },
-      { pref: 'night', fallback: 'red', name: 'Night style', target: 'board', opts: [['off', 'Same'], ['dim', 'Dim'], ['red', 'Red']] },
+      { pref: 'night', fallback: 'dim', name: 'Night style', target: 'board', opts: [['off', 'Same'], ['dim', 'Dim'], ['red', 'Red']] },
       { key: 'previewNight', name: 'Preview night', target: 'board', opts: [['off', 'Off'], ['on', 'On']] }
     ] },
     { title: 'States (sample data)', rows: [
