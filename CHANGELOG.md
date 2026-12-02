@@ -4,6 +4,10 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Fixed
+- Clockify tile at 1024x768: the goal lines no longer run out of the tile's bottom and right edge; the stats
+  column is wider and tighter, and the goal lines wrap instead of overflowing.
+
 ### Added
 - A chime and an orange outline on the Sessions tile when a session starts waiting for you; Settings can turn the
   sound off, and the tile says when the iPad needs a tap before it may play sound.

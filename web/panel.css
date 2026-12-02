@@ -410,17 +410,19 @@ body.night .ck-proj .dot { color: var(--color-text-secondary) !important; }
 .ck-desc { font-size: 17px; font-weight: 600; margin-top: 8px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .ck-proj { font-size: 14px; color: var(--color-text-secondary); margin-top: 3px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .ck-proj .dot { width: 9px; height: 9px; }
-.ck-stats { width: 168px; flex: none; border-left: 1px solid var(--color-separator); padding-left: 18px; margin-left: 12px;
+.ck-stats { width: 184px; flex: none; border-left: 1px solid var(--color-separator); padding-left: 14px; margin-left: 10px;
   display: flex; flex-direction: column; justify-content: center; }
-.ck-l { font-size: 13px; font-weight: 600; color: var(--color-text-secondary); }
-.ck-v { font-size: 28px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.15; margin: 1px 0 12px; white-space: normal; }
+.ck-l { font-size: 13px; font-weight: 600; line-height: 15px; color: var(--color-text-secondary); }
+/* the column holds Today, the month and the goal in 155 px at 1024x768: sizes measured to fit with 12 px spare */
+.ck-v { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.05; margin: 0 0 5px; white-space: normal; }
 .ck-v:last-child { margin-bottom: 0; }
-.ck-goal { margin-top: 2px; }
+.ck-goal { margin-top: 0; }
+.ck-goal .ub-track { margin-top: 3px; }
 .ck-goal-top { display: flex; justify-content: space-between; align-items: baseline; }
-.ck-goal-v { font-size: 15px; font-weight: 700; }
-.ck-goal-pace { font-size: 12px; font-weight: 600; margin-top: 3px; }
+.ck-goal-v { font-size: 14px; font-weight: 700; line-height: 17px; }
+.ck-goal-pace { font-size: 12px; font-weight: 600; line-height: 14px; margin-top: 2px; white-space: normal; }   /* wraps, never runs out of the tile */
 .ck-goal-pace.c-good { color: var(--color-good); }
-.ck-goal-today { font-size: 12px; font-weight: 600; margin-top: 2px; color: var(--color-text-secondary); }
+.ck-goal-today { font-size: 12px; font-weight: 600; line-height: 14px; margin-top: 1px; color: var(--color-text-secondary); white-space: normal; }
 .ck-goal-today.c-good { color: var(--color-good); }
 .t-sessions.needs-you { box-shadow: 0 0 0 3px var(--color-warning); }   /* a session waits for you: the whole tile says so */
 .alert-hint { font-size: 12px; font-weight: 500; color: var(--color-text-tertiary); margin-top: 6px; }
