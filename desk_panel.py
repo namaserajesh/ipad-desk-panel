@@ -665,6 +665,7 @@ def summarize_entries(entries: list, now: float, month_start: float, day_start: 
     month_s = today_s = 0.0
     running = None
     by_project: dict[str, float] = {}
+    by_project_today: dict[str, float] = {}
     for e in entries:
         if not isinstance(e, dict):
             continue
@@ -685,8 +686,10 @@ def summarize_entries(entries: list, now: float, month_start: float, day_start: 
         pname = str(project.get("name") or "").strip().lower()
         if pname:
             by_project[pname] = by_project.get(pname, 0.0) + in_month
+            by_project_today[pname] = by_project_today.get(pname, 0.0) + max(0.0, end - max(start, day_start))
     return {"month_s": int(month_s), "today_s": int(today_s), "running": running,
-            "by_project": {k: int(v) for k, v in by_project.items()}}
+            "by_project": {k: int(v) for k, v in by_project.items()},
+            "by_project_today": {k: int(v) for k, v in by_project_today.items()}}
 
 
 def clockify_goals(summary: dict | None, goals: list) -> list[dict]:
@@ -696,6 +699,7 @@ def clockify_goals(summary: dict | None, goals: list) -> list[dict]:
     if not summary or not isinstance(goals, list):
         return []
     by_project = summary.get("by_project") or {}
+    by_today = summary.get("by_project_today") or {}
     running = (summary.get("running") or {}).get("project", "").strip().lower()
     out = []
     for goal in goals[:3]:
@@ -707,6 +711,7 @@ def clockify_goals(summary: dict | None, goals: list) -> list[dict]:
             continue
         entry = {"label": str(goal.get("label") or "Goal")[:16], "hours": hours,
                  "month_s": sum(v for k, v in by_project.items() if k in names),
+                 "today_s": sum(v for k, v in by_today.items() if k in names),
                  "running": bool(running) and running in names}
         days = _num(goal.get("working_days"))
         if days and 1 <= days <= 31:
@@ -744,6 +749,39 @@ class Clockify:
         return out
 
 
+def save_clockify_cache(path: Path, summary: dict) -> None:
+    """The last good Clockify summary, so a helper restart shows it ("Updated 12 min ago") instead of an empty
+    tile until the next fetch works (a restart plus one HTTP 429 blanked the tile on 2026-12-02). Mode 600: entry
+    descriptions are private."""
+    try:
+        tmp = path.with_suffix(".tmp")
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump(summary, fh)
+        os.replace(tmp, path)
+    except OSError as exc:
+        log(f"clockify cache: {exc!r}")
+
+
+def load_clockify_cache(path: Path, now: float) -> dict | None:
+    """The saved summary if it belongs to this month; from an earlier day its today figures are zeroed, since
+    they belong to that day. The page shows its age and stops counting once it is old."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    fetched = _num(data.get("fetched_at")) if isinstance(data, dict) else None
+    if not fetched or fetched > now:
+        return None
+    month_now, day_now = local_midnights(now)
+    month_then, day_then = local_midnights(fetched)
+    if month_then != month_now:
+        return None
+    if day_then != day_now:
+        data["today_s"], data["by_project_today"] = 0, {}
+    return data
+
+
 def read_config_value(name: str, config_dir: Path | None = None) -> str:
     try:
         return str(json.loads(((config_dir or CONFIG_DIR) / "config.json").read_text(encoding="utf-8")).get(name) or "").strip()
@@ -767,7 +805,7 @@ def web_version() -> int:
 
 class App:
     def __init__(self, cfg: dict, usage_dir: Path = USAGE_DIR, stats: MacStats | None = None,
-                 home: Path | None = None) -> None:
+                 home: Path | None = None, clockify_cache: Path | None = None) -> None:
         self.home = home or Path.home()
         self.cfg = cfg
         self.usage_dir = usage_dir
@@ -779,7 +817,9 @@ class App:
         self.weather: dict | None = None
         self.weather_error = ""
         self.air: dict | None = None
-        self.clockify: dict | None = None
+        self.clockify_cache = clockify_cache if clockify_cache is not None else (
+            CONFIG_DIR if home is None else self.home / ".config" / "desk-panel") / "clockify-cache.json"
+        self.clockify: dict | None = load_clockify_cache(self.clockify_cache, time.time())
         self.clockify_state = "loading"  # loading (not asked yet) | off (no key) | ok | rejected | error
         self._clockify = Clockify()
         self.last_seen = 0.0
@@ -840,7 +880,7 @@ class App:
             "weather": self.weather,
             "air": self.air,
             "weather_error": self.weather_error,
-            "clockify": {k: v for k, v in self.clockify.items() if k != "by_project"} if self.clockify else None,
+            "clockify": {k: v for k, v in self.clockify.items() if not k.startswith("by_project")} if self.clockify else None,
             "clockify_goals": clockify_goals(self.clockify, self.cfg.get("clockify_goals") or []),
             "clockify_state": self.clockify_state,
             "weather_configured": self.cfg.get("latitude") is not None and self.cfg.get("longitude") is not None,
@@ -880,14 +920,17 @@ class App:
             key = read_config_value("clockify_api_key")
             if not key:
                 self.clockify, self.clockify_state = None, "off"
+                self.clockify_cache.unlink(missing_ok=True)
                 continue
             try:
                 self.clockify, self.clockify_state = self._clockify.fetch(key, now), "ok"
+                save_clockify_cache(self.clockify_cache, self.clockify)
                 backoff = CLOCKIFY_EVERY_S
             except urllib.error.HTTPError as exc:   # code only: the request object carries the key header
                 self.clockify_state = "rejected" if exc.code in (401, 403) else "error"
                 if exc.code in (401, 403):
                     self.clockify = None      # never keep showing a running timer from a key that no longer works
+                    self.clockify_cache.unlink(missing_ok=True)
                     self._clockify.user = None
                 if exc.code == 429:           # rate limited: wait what Clockify asks, else double, never hammer
                     try:

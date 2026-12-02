@@ -10,6 +10,10 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Working rows name the last tool used ("Working · Bash · 3 min").
 - Rain from the next 12 hours: "Rain ~5 PM" when an hour has a 40% chance or better.
 - Monthly Clockify hour goals by project (`clockify_goals`), with progress and pace ("1 h 10 min behind").
+- Under the goal, today on its projects against its daily share ("Today 3 h 0 m of 4 h 33 m"), green once met.
+- Usage bars warn when a window will run out before it resets at the rate so far ("Full by Sat 2:07 AM").
+- The last good Clockify figures are kept on disk (mode 600), so a helper restart shows them with their age
+  instead of an empty tile until the next fetch works.
 - A goal's optional `working_days` (e.g. 22) paces it by weekdays: goal ÷ working days for each Monday-to-Friday
   day already over, so nights and weekends no longer count against it.
 

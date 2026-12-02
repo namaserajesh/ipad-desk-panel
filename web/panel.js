@@ -336,6 +336,20 @@
 
   // ---- Claude usage: one account = the weekly ring; two or more = a bar per window (5-hour first, then weekly) ----
   var usageSig = '';
+  // When a window will run out before it resets, at the rate used so far ("Full by Thu 2:40 PM"). Rate = percent at
+  // the observation / time gone in the window then; no forecast below 5% or in the first tenth of the window.
+  var WIN_S = { five_hour: 5 * 3600, seven_day: 7 * 86400 };
+  function fullBy(win, lenS, observedAt) {
+    if (!win || !observedAt || win.pct >= 100 || win.pct < 5) { return 0; }
+    var gone = lenS - (win.resets_at - observedAt);
+    if (gone < lenS * 0.1) { return 0; }
+    var t = observedAt + (100 - win.pct) * gone / win.pct;
+    return t < win.resets_at - 300 ? t : 0;
+  }
+  function fullText(t, weekly) {
+    var dt = new Date(t * 1000);
+    return 'Full by ' + (weekly ? DAYS[dt.getDay()].slice(0, 3) + ' ' : '') + shortTime(dt);
+  }
   function renderUsageBars(list) {
     setTileState('t-usage', 'live');
     setHidden('usage-body', true); setHidden('usage-empty', true);
@@ -344,7 +358,11 @@
       var wins = [['five_hour', '5-hour'], ['seven_day', 'Weekly']];
       for (k = 0; k < wins.length; k++) {
         var win = list[i][wins[k][0]];
-        if (win) { rows.push({ name: list[i].label + ' · ' + wins[k][1], pct: Math.max(0, Math.min(100, Math.round(win.pct))), left: win.resets_at - now }); }
+        if (win) {
+          var full = fullBy(win, WIN_S[wins[k][0]], list[i].observed_at);
+          rows.push({ name: list[i].label + ' · ' + wins[k][1], pct: Math.max(0, Math.min(100, Math.round(win.pct))), left: win.resets_at - now,
+            full: full ? fullText(full, wins[k][0] === 'seven_day') : '' });
+        }
       }
       if (list[i].observed_at > newest) { newest = list[i].observed_at; }
     }
@@ -362,7 +380,10 @@
         var track = el('div', 'ub-track'); track.setAttribute('aria-hidden', 'true');
         track.appendChild(el('div', 'ub-fill'));
         li.appendChild(track);
-        li.appendChild(el('div', 'ub-left num', ''));
+        var leftLine = el('div', 'ub-left num');
+        leftLine.appendChild(el('span', 'ub-left-t', ''));
+        leftLine.appendChild(el('span', 'ub-full', ''));
+        li.appendChild(leftLine);
         box.appendChild(li);
       }
     }
@@ -375,7 +396,8 @@
       setClass(pctEl, 'ub-pct num ' + cls);
       setClass(fill, 'ub-fill ' + cls);
       fill.style.width = rows[i].pct + '%';
-      setText(items[i].querySelector('.ub-left'), rows[i].left > 0 ? mins(rows[i].left) + ' left' : 'Resetting');
+      setText(items[i].querySelector('.ub-left-t'), rows[i].left > 0 ? mins(rows[i].left) + ' left' : 'Resetting');
+      setText(items[i].querySelector('.ub-full'), rows[i].full ? ' · ' + rows[i].full : '');
     }
     var age = newest ? now - newest : 0, foot = $('usage-foot');
     setText(foot, age > 7200 ? 'Updated ' + ago(age) : '');
@@ -391,7 +413,7 @@
     var list = data.usage instanceof Array ? data.usage : data.usage ? [data.usage] : [];
     if (d('demoUsage') === 'high') { list = [{ label: 'Main', observed_at: data.now - 240, seven_day: { pct: 93, resets_at: data.now + 230000 } }]; }
     if (d('demoUsage') === 'accounts') {
-      list = [{ label: 'Main', observed_at: data.now - 60, seven_day: { pct: 23, resets_at: data.now + 270000 } },
+      list = [{ label: 'Main', observed_at: data.now - 60, seven_day: { pct: 58, resets_at: data.now + 330000 } },   // on course to run out early
         { label: 'Work', observed_at: data.now - 60, five_hour: { pct: 100, resets_at: data.now + 3000 }, seven_day: { pct: 64, resets_at: data.now + 100000 } }];
     }
     var bars = list.length > 1;
@@ -407,8 +429,9 @@
       : 'Shows after a Claude Code session gets its first reply.');
     var foot = $('usage-foot');
     var age = u && u.observed_at ? serverNow() - u.observed_at : 0;
-    setText(foot, age > 7200 ? 'Updated ' + ago(age) : '');
-    setClass(foot, 'tile-foot num' + (age > 7200 ? ' is-stale' : ''));
+    var full = age > 7200 || !win ? 0 : fullBy(win, WIN_S.seven_day, u.observed_at);
+    setText(foot, age > 7200 ? 'Updated ' + ago(age) : full ? fullText(full, true) : '');
+    setClass(foot, 'tile-foot num' + (age > 7200 || full ? ' is-stale' : ''));
     if (!win) { return; }
     var pct = Math.max(0, Math.min(100, Math.round(win.pct)));
     var cls = levelClass(pct, 'usage', 'c-claude');
@@ -542,8 +565,8 @@
   // ---- Clockify ----
   function demoClockify(data) {
     var now = serverNow(), mode = d('demoClockify');
-    if (mode === 'running') { return { state: 'ok', c: { today_s: 15480, month_s: 221400, fetched_at: now, running: { description: 'Desk Panel redesign', project: 'Client work', color: '#4CAF50', start: now - 4360 } }, goals: [{ label: 'Work', hours: 100, month_s: 144000, running: true }] }; }
-    if (mode === 'idle') { return { state: 'ok', c: { today_s: 15480, month_s: 221400, fetched_at: now, running: null }, goals: [{ label: 'Work', hours: 100, month_s: 144000, running: false }] }; }
+    if (mode === 'running') { return { state: 'ok', c: { today_s: 15480, month_s: 221400, fetched_at: now, running: { description: 'Desk Panel redesign', project: 'Client work', color: '#4CAF50', start: now - 4360 } }, goals: [{ label: 'Work', hours: 100, month_s: 144000, today_s: 10800, working_days: 22, running: true }] }; }
+    if (mode === 'idle') { return { state: 'ok', c: { today_s: 15480, month_s: 221400, fetched_at: now, running: null }, goals: [{ label: 'Work', hours: 100, month_s: 144000, today_s: 17100, working_days: 22, running: false }] }; }
     if (mode === 'off' || mode === 'rejected' || mode === 'error') { return { state: mode, c: null }; }
     if (!state.data) { return { state: waiting() ? 'unreachable' : 'loading', c: null }; }
     return { state: data.clockify_state || 'loading', c: data.clockify, goals: data.clockify_goals || [] };
@@ -644,6 +667,13 @@
       mins(Math.abs(gap) * 3600) + (gap > 0 ? ' ahead' : ' behind');
     setText('ck-goal-pace', pace);
     setClass($('ck-goal-pace'), 'ck-goal-pace num ' + cls);
+    // today on the goal's projects, against its daily share on a working day (100 h / 22 days = 4 h 33 m)
+    var todayS = (g.today_s || 0) + (g.running ? extra : 0), dow = now.getDay(), weekday = dow !== 0 && dow !== 6;
+    var perDayS = g.working_days ? Math.round(target * 3600 / g.working_days / 60) * 60 : 0, met = false, line;
+    if (perDayS && weekday) { met = todayS >= perDayS; line = 'Today ' + hm(todayS) + ' of ' + hm(perDayS); }
+    else { line = 'Today ' + hm(todayS) + (perDayS ? ' · weekend' : ''); }
+    setText('ck-goal-today', line);
+    setClass($('ck-goal-today'), 'ck-goal-today num' + (met ? ' c-good' : ''));
   }
 
   // ---- Mac ----

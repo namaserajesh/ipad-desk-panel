@@ -202,7 +202,7 @@ class ClockifyTest(unittest.TestCase):
 
     def test_bad_rows_skipped(self):
         out = dp.summarize_entries(["x", {}, {"timeInterval": {"start": "nope"}}], self.NOW, self.MONTH, self.DAY)
-        self.assertEqual(out, {"month_s": 0, "today_s": 0, "running": None, "by_project": {}})
+        self.assertEqual(out, {"month_s": 0, "today_s": 0, "running": None, "by_project": {}, "by_project_today": {}})
 
     def test_local_midnights(self):
         month, day = dp.local_midnights(time.mktime((2026, 12, 2, 15, 30, 0, 0, 0, -1)))
@@ -218,7 +218,8 @@ class ClockifyTest(unittest.TestCase):
 
 class ClientAllowedTest(unittest.TestCase):
     def setUp(self):
-        self.app = dp.App(dict(dp.DEFAULT_CONFIG, panel_key="k", hook_secret="h"), stats=FakeStats())
+        self.app = dp.App(dict(dp.DEFAULT_CONFIG, panel_key="k", hook_secret="h"), stats=FakeStats(),
+                          clockify_cache=Path(tempfile.gettempdir()) / "desk-panel-test-no-such-cache.json")
         self.app._nets, self.app._nets_at = [dp.ipaddress.IPv4Network("192.168.1.0/24")], time.time()
 
     def test_rules(self):
@@ -232,9 +233,37 @@ class ClientAllowedTest(unittest.TestCase):
 
 class GoalsAndToolsTest(unittest.TestCase):
     def test_goal_sums_listed_projects_case_blind(self):
-        summary = {"by_project": {"alpha": 7200, "beta": 3600, "other": 9999}, "running": {"project": "Beta"}}
+        summary = {"by_project": {"alpha": 7200, "beta": 3600, "other": 9999}, "running": {"project": "Beta"},
+                   "by_project_today": {"alpha": 600, "other": 50}}
         goals = dp.clockify_goals(summary, [{"label": "Work", "hours": 100, "projects": ["Alpha", "BETA", "Gamma"]}])
-        self.assertEqual(goals, [{"label": "Work", "hours": 100, "month_s": 10800, "running": True}])
+        self.assertEqual(goals, [{"label": "Work", "hours": 100, "month_s": 10800, "today_s": 600, "running": True}])
+
+    def test_summary_splits_today_per_project(self):
+        now = time.time()
+        month_start, day_start = dp.local_midnights(now)
+        iso = lambda t: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
+        entries = [{"timeInterval": {"start": iso(day_start + 60), "end": iso(day_start + 660)}, "project": {"name": "Alpha"}}]
+        if day_start - 7200 >= month_start:   # an earlier entry this month, outside today
+            entries.append({"timeInterval": {"start": iso(day_start - 7200), "end": iso(day_start - 3600)}, "project": {"name": "Alpha"}})
+        out = dp.summarize_entries(entries, now, month_start, day_start)
+        self.assertEqual(out["by_project_today"], {"alpha": 600})
+        self.assertEqual(out["by_project"]["alpha"], 600 + (3600 if len(entries) == 2 else 0))
+
+    def test_clockify_cache_round_trip_and_day_rollover(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "clockify-cache.json"
+            now = time.time()
+            month_start, day_start = dp.local_midnights(now)
+            dp.save_clockify_cache(path, {"fetched_at": int(now) - 60, "today_s": 900, "month_s": 5000, "by_project_today": {"a": 900}})
+            self.assertEqual(oct(path.stat().st_mode)[-3:], "600")
+            self.assertEqual(dp.load_clockify_cache(path, now)["today_s"], 900)
+            if day_start - 3600 > month_start:   # same month, an earlier day: today zeroed
+                dp.save_clockify_cache(path, {"fetched_at": int(day_start) - 3600, "today_s": 900, "month_s": 5000})
+                self.assertEqual(dp.load_clockify_cache(path, now)["today_s"], 0)
+            dp.save_clockify_cache(path, {"fetched_at": int(month_start) - 3600, "today_s": 1, "month_s": 1})
+            self.assertIsNone(dp.load_clockify_cache(path, now))          # last month: not shown
+            path.write_text("not json")
+            self.assertIsNone(dp.load_clockify_cache(path, now))
 
     def test_goal_working_days_passed_through_when_valid(self):
         summary = {"by_project": {"alpha": 3600}, "running": None}
