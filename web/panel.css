@@ -268,9 +268,9 @@ body.narrow .board {
   box-shadow: var(--tile-shadow);
 }
 .tile-head { display: flex; align-items: center; justify-content: space-between; height: 20px; }
-.tile-title { display: flex; align-items: center; font-size: 15px; font-weight: 600; white-space: nowrap; }
+.tile-title { display: flex; align-items: center; font-size: 15px; font-weight: 600; line-height: 20px; white-space: nowrap; }
 .tile-title .glyph { margin-right: 6px; }
-.tile-meta { font-size: 13px; font-weight: 500; color: var(--color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-left: 12px; }
+.tile-meta { font-size: 13px; font-weight: 500; line-height: 20px; color: var(--color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-left: 12px; min-width: 0; }   /* same 20 px line as the title and the row: one line in every engine, Safari 12 included */
 .tile-empty { margin-top: var(--tile-head-gap); font-size: 15px; color: var(--color-text-secondary); }
 .tile-foot { position: absolute; left: 18px; right: 18px; bottom: 16px; font-size: 13px; font-weight: 500;
   color: var(--color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

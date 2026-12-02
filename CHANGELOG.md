@@ -7,6 +7,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 ### Fixed
 - Clockify tile at 1024x768: the goal lines no longer run out of the tile's bottom and right edge; the stats
   column is wider and tighter, and the goal lines wrap instead of overflowing.
+- Tile headers: the right-hand text ("Updated 54 min ago", "3 working") shares the title's 20 px line, so it sits
+  on the same line as the title on Safari 12 too.
 
 ### Added
 - A chime and an orange outline on the Sessions tile when a session starts waiting for you; Settings can turn the
