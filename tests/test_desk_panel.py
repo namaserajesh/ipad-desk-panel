@@ -236,6 +236,13 @@ class GoalsAndToolsTest(unittest.TestCase):
         goals = dp.clockify_goals(summary, [{"label": "Work", "hours": 100, "projects": ["Alpha", "BETA", "Gamma"]}])
         self.assertEqual(goals, [{"label": "Work", "hours": 100, "month_s": 10800, "running": True}])
 
+    def test_goal_working_days_passed_through_when_valid(self):
+        summary = {"by_project": {"alpha": 3600}, "running": None}
+        goals = dp.clockify_goals(summary, [{"label": "W", "hours": 100, "projects": ["Alpha"], "working_days": 22},
+                                            {"label": "X", "hours": 10, "projects": ["Alpha"], "working_days": 40}])
+        self.assertEqual(goals[0]["working_days"], 22)
+        self.assertNotIn("working_days", goals[1])
+
     def test_bad_goals_skipped(self):
         summary = {"by_project": {"a": 1}, "running": None}
         self.assertEqual(dp.clockify_goals(summary, [{"hours": 0, "projects": ["a"]}, {"hours": 5}, "x"]), [])

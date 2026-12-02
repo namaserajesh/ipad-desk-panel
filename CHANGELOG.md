@@ -10,6 +10,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Working rows name the last tool used ("Working · Bash · 3 min").
 - Rain from the next 12 hours: "Rain ~5 PM" when an hour has a 40% chance or better.
 - Monthly Clockify hour goals by project (`clockify_goals`), with progress and pace ("1 h 10 min behind").
+- A goal's optional `working_days` (e.g. 22) paces it by weekdays: goal ÷ working days for each Monday-to-Friday
+  day already over, so nights and weekends no longer count against it.
 
 ### Changed
 - Weather icons are multicolor for every condition: white clouds, yellow sun and lightning, blue rain.

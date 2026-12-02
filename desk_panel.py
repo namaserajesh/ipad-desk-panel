@@ -691,7 +691,8 @@ def summarize_entries(entries: list, now: float, month_start: float, day_start: 
 
 def clockify_goals(summary: dict | None, goals: list) -> list[dict]:
     """Monthly hour goals from the local config, e.g. [{"label": "Work", "hours": 100, "projects": ["A", "B"]}]:
-    the month's seconds on those projects, and whether the running entry counts toward it."""
+    the month's seconds on those projects, and whether the running entry counts toward it. An optional
+    "working_days" (e.g. 22) makes the page pace the goal by weekdays instead of evenly over the calendar month."""
     if not summary or not isinstance(goals, list):
         return []
     by_project = summary.get("by_project") or {}
@@ -704,9 +705,13 @@ def clockify_goals(summary: dict | None, goals: list) -> list[dict]:
         hours = _num(goal.get("hours"))
         if not names or not hours or hours <= 0:
             continue
-        out.append({"label": str(goal.get("label") or "Goal")[:16], "hours": hours,
-                    "month_s": sum(v for k, v in by_project.items() if k in names),
-                    "running": bool(running) and running in names})
+        entry = {"label": str(goal.get("label") or "Goal")[:16], "hours": hours,
+                 "month_s": sum(v for k, v in by_project.items() if k in names),
+                 "running": bool(running) and running in names}
+        days = _num(goal.get("working_days"))
+        if days and 1 <= days <= 31:
+            entry["working_days"] = int(days)   # pace by weekdays: hours / working_days per Mon-Fri day
+        out.append(entry)
     return out
 
 

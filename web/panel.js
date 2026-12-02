@@ -622,7 +622,18 @@
     var done = (g.month_s + (g.running ? extra : 0)) / 3600, target = g.hours;
     var now = new Date(at * 1000), start = new Date(now.getFullYear(), now.getMonth(), 1);
     var end = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-    var due = target * Math.min(1, (now - start) / (end - start)), gap = done - due;
+    var due;
+    if (g.working_days) {
+      // hours / working_days for each Monday-to-Friday day already over; today counts once it ends, so a
+      // morning reads "On pace" and nights and weekends never add to the target
+      var perDay = target / g.working_days, today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      var d = new Date(start.getTime()), n = 0;
+      while (d < today) { if (d.getDay() !== 0 && d.getDay() !== 6) { n++; } d.setDate(d.getDate() + 1); }
+      due = Math.min(target, perDay * n);
+    } else {
+      due = target * Math.min(1, (now - start) / (end - start));
+    }
+    var gap = done - due;
     var cls = gap >= -0.5 ? 'c-good' : gap >= -target * 0.1 ? 'c-warn' : 'c-bad';
     setText('ck-goal-l', g.label);
     setText('ck-goal-v', Math.floor(done) + ' of ' + target + ' h');
