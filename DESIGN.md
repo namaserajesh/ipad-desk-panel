@@ -138,3 +138,4 @@ Sentence case. Buttons are verbs. No exclamation marks, no emoji, no trailing pe
 - 2026-12-02: Weather tile ports the phone widget's rule: UV by day, high and low after sunset, next sunset or sunrise, rain chance from 20% (Rajesh Namase, 2026-12-02: "Similar to the S23 phone, add more things like UV, Sunset Sunrise").
 - 2026-12-02: Sessions and usage from both Claude accounts on this Mac; the TechLila account shows its 5-hour and weekly limits (Rajesh Namase, 2026-12-02).
 - 2026-12-02: Usage bars use traffic-light colors, green, amber and red by the usage thresholds, not the Claude hue (Rajesh Namase, 2026-12-02: "can we use proper green/red bars there?").
+- 2026-12-02: Weather lines read condition, then sunset or sunrise, then UV (or high/low at night), then AQI (Rajesh Namase, 2026-12-02: "show Sunset then UV then AQI").
