@@ -50,7 +50,7 @@ The page reloads itself when the files in `web/` change, so an update reaches th
 | `panel_key`, `hook_secret` | Generated; the iPad key and the hooks' header | Restart |
 
 Outbound calls happen only while the iPad is polling: Open-Meteo every 15 min, Google Air Quality every 30 min (at
-most 48 a day, inside the free quota), Clockify 25 times an hour, every 144 s (backing off on HTTP 429; a Free Clockify workspace may be capped at 30 API calls an hour, so 5 stay free). Air quality uses India's NAQI bands where Google
+most 48 a day, inside the free quota), Clockify 20 times an hour, every 3 minutes (backing off on HTTP 429; a Free Clockify workspace may be capped at 30 API calls an hour, so 10 stay free). Air quality uses India's NAQI bands where Google
 returns them and the Universal AQI elsewhere.
 
 ## Claude Code wiring

@@ -62,7 +62,7 @@ ACTIVE_WINDOW_S = 30               # stats and weather are sampled only while th
 WEATHER_EVERY_S = 15 * 60
 AIR_EVERY_S = 30 * 60              # Google Air Quality: at most 48 calls a day, shared quota 300/day with the phone widget
 AIR_URL = "https://airquality.googleapis.com/v1/currentConditions:lookup"
-CLOCKIFY_EVERY_S = 3600 // 25      # Clockify: 25 GETs an hour at most (Rajesh Namase, 2026-12-02), 5 left of a 30/h cap; Free workspaces may be capped
+CLOCKIFY_EVERY_S = 3600 // 20      # Clockify: 20 GETs an hour at most (Rajesh Namase, 2026-12-02), 10 left of a 30/h cap; Free workspaces may be capped
 CLOCKIFY_BACKOFF_MAX_S = 30 * 60   # at 30 requests an hour (clockify.me/help, read 2026-12-02), so a 429 waits, doubling
 CLOCKIFY_API = "https://api.clockify.me/api/v1"
 
