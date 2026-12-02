@@ -5,7 +5,7 @@
   'use strict';
 
   var POLL_MS = 3000;
-  var STALE_CLOCKIFY_S = 180;   // past this the Clockify figures stop counting and say how old they are
+  var STALE_CLOCKIFY_S = 900;   // past this the Clockify figures stop counting and say how old they are
   var STORE = { key: 'deskPanelKey', timers: 'deskPanelTimers', tab: 'deskPanelTab', prefs: 'deskPanelPrefs',
     design: 'deskPanelDesign' };
   var SVGNS = 'http://www.w3.org/2000/svg';

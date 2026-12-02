@@ -62,7 +62,8 @@ ACTIVE_WINDOW_S = 30               # stats and weather are sampled only while th
 WEATHER_EVERY_S = 15 * 60
 AIR_EVERY_S = 30 * 60              # Google Air Quality: at most 48 calls a day, shared quota 300/day with the phone widget
 AIR_URL = "https://airquality.googleapis.com/v1/currentConditions:lookup"
-CLOCKIFY_EVERY_S = 60              # Clockify: one or two GETs a minute while the iPad is active
+CLOCKIFY_EVERY_S = 5 * 60          # Clockify: one GET per 5 min while the iPad is active; Free workspaces may be capped
+CLOCKIFY_BACKOFF_MAX_S = 30 * 60   # at 30 requests an hour (clockify.me/help, read 2026-12-02), so a 429 waits, doubling
 CLOCKIFY_API = "https://api.clockify.me/api/v1"
 
 DEFAULT_CONFIG = {
@@ -865,7 +866,7 @@ class App:
                 next_at = now + 120
 
     def clockify_loop(self) -> None:
-        next_at = 0.0
+        next_at, backoff = 0.0, CLOCKIFY_EVERY_S
         while not self.stop.wait(5):
             now = time.time()
             if not self.active(now) or now < next_at:
@@ -877,11 +878,19 @@ class App:
                 continue
             try:
                 self.clockify, self.clockify_state = self._clockify.fetch(key, now), "ok"
+                backoff = CLOCKIFY_EVERY_S
             except urllib.error.HTTPError as exc:   # code only: the request object carries the key header
                 self.clockify_state = "rejected" if exc.code in (401, 403) else "error"
                 if exc.code in (401, 403):
                     self.clockify = None      # never keep showing a running timer from a key that no longer works
-                self._clockify.user = None
+                    self._clockify.user = None
+                if exc.code == 429:           # rate limited: wait what Clockify asks, else double, never hammer
+                    try:
+                        retry = float((exc.headers or {}).get("Retry-After") or 0)
+                    except ValueError:        # an HTTP date instead of seconds: fall back to doubling
+                        retry = 0.0
+                    backoff = min(CLOCKIFY_BACKOFF_MAX_S, max(backoff * 2, retry))
+                    next_at = now + backoff
                 log(f"clockify: HTTP {exc.code}")
             except Exception as exc:
                 self.clockify_state = "error"
