@@ -78,6 +78,8 @@ DEFAULT_CONFIG = {
     "account_labels": {},
     "clockify_goals": [],            # e.g. [{"label": "Work", "hours": 100, "projects": ["Project A", "Project B"]}]            # e.g. {"claude-techlila": "TechLila"}; default "Main" for claude, else the folder suffix
     "clockify_api_key": "",          # Clockify > Profile settings > API; read fresh each minute, no restart needed
+    "clockify_paused_until": "",     # local time, e.g. "2026-12-03T22:30": no Clockify calls until then, so another script
+                                     # sharing the key gets the hourly cap; the cached figures stay on screen
     "aqi_key_file": "~/.config/google-airquality-api-key",   # the S23 widget's key; sent as a header, never logged
 }
 
@@ -782,6 +784,15 @@ def load_clockify_cache(path: Path, now: float) -> dict | None:
     return data
 
 
+def clockify_paused(value: str, now: float) -> bool:
+    """True while a "clockify_paused_until" local time is in the future. Unreadable means not paused: a typo must
+    never stop the panel for good."""
+    try:
+        return bool(value) and datetime.fromisoformat(value).timestamp() > now
+    except ValueError:
+        return False
+
+
 def read_config_value(name: str, config_dir: Path | None = None) -> str:
     try:
         return str(json.loads(((config_dir or CONFIG_DIR) / "config.json").read_text(encoding="utf-8")).get(name) or "").strip()
@@ -917,6 +928,8 @@ class App:
             if not self.active(now) or now < next_at:
                 continue
             next_at = now + CLOCKIFY_EVERY_S
+            if clockify_paused(read_config_value("clockify_paused_until"), now):
+                continue                      # paused: keep the cached summary, make no call
             key = read_config_value("clockify_api_key")
             if not key:
                 self.clockify, self.clockify_state = None, "off"

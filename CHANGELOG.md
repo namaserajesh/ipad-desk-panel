@@ -17,6 +17,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
   instead of an empty tile until the next fetch works.
 - A goal's optional `working_days` (e.g. 22) paces it by weekdays: goal ÷ working days for each Monday-to-Friday
   day already over, so nights and weekends no longer count against it.
+- `clockify_paused_until` (a local time) stops Clockify calls until then, so another script using the same key gets
+  the hourly cap; the cached figures stay on screen, and fetching resumes on its own once the time passes.
 
 ### Changed
 - Clockify is fetched 10 times an hour (every 6 minutes), leaving room for other scripts on the same API key.

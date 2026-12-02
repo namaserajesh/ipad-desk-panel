@@ -215,6 +215,13 @@ class ClockifyTest(unittest.TestCase):
             (Path(tmp) / "config.json").write_text(json.dumps({"clockify_api_key": " abc "}))
             self.assertEqual(dp.read_config_value("clockify_api_key", Path(tmp)), "abc")
 
+    def test_pause_until_local_time(self):
+        until = time.mktime((2026, 12, 3, 22, 30, 0, 0, 0, -1))
+        self.assertTrue(dp.clockify_paused("2026-12-03T22:30", until - 60))
+        self.assertFalse(dp.clockify_paused("2026-12-03T22:30", until + 60))   # expired: fetching resumes on its own
+        self.assertFalse(dp.clockify_paused("", until - 60))
+        self.assertFalse(dp.clockify_paused("tomorrow", until - 60))           # unreadable never pauses for good
+
 
 class ClientAllowedTest(unittest.TestCase):
     def setUp(self):
