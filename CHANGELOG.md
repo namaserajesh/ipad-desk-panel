@@ -4,6 +4,9 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Changed
+- Usage bars are green, amber from 75% and red from 90%, so a limit near its end reads at a glance.
+
 ## [0.2.0] - 2026-12-02
 
 ### Added

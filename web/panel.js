@@ -357,8 +357,9 @@
     }
     var items = box.querySelectorAll('.ub-row');
     for (i = 0; i < rows.length && i < items.length; i++) {
-      var cls = levelClass(rows[i].pct, 'usage', 'c-claude');
+      var cls = levelClass(rows[i].pct, 'usage', 'c-good');   // traffic light: green, amber from 75%, red from 90%
       var pctEl = items[i].querySelector('.ub-pct'), fill = items[i].querySelector('.ub-fill');
+      setClass(items[i].querySelector('.ub-track'), 'ub-track ' + cls);
       setText(pctEl, rows[i].pct + '%');
       setClass(pctEl, 'ub-pct num ' + cls);
       setClass(fill, 'ub-fill ' + cls);

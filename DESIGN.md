@@ -92,7 +92,7 @@ animates on refresh. Reduced motion keeps fades only.
 |---|---|
 | Tile | `--tile-bg`, radius 26, header row 20 tall: 16 px glyph + title in hue (left), meta 13 secondary (right) |
 | Ring (usage) | One account: weekly ring r 42, stroke 14, round caps, legend beside |
-| Bars (usage) | Two or more accounts: one row per window, "Account · 5-hour" 14 / 600 and % 15 / 700 in hue, 6 px bar on a track at track alpha, time left 12 / 500 secondary |
+| Bars (usage) | Two or more accounts: one row per window, "Account · 5-hour" 14 / 600 and % 15 / 700, bar and % in traffic-light color (good under 75 %, warning from 75 %, bad from 90 %), 6 px bar on a track of the same color at track alpha, time left 12 / 500 secondary |
 | Ring (Mac) | 88 px, stroke 8, glyph centred, value 17 / 600 and label 13 below; hue turns warning then bad by threshold |
 | Session row | Subtitle starts with the account when two accounts are open ("TechLila · Working · 7 min"). 40 px filled circle with a state glyph (working three dots blue, needs you ! orange, done tick green, error cross red, ready ring grey, no signal dashed grey), title, subtitle "State · 7 min", inset separator |
 | Clock tile | Whole left side opens Timers; a pill under the time shows a running timer; settings glyph bottom right |
@@ -137,3 +137,4 @@ Sentence case. Buttons are verbs. No exclamation marks, no emoji, no trailing pe
 - 2026-12-02: Weather glyph is the yellow sun from the B mockup, white outline kept as a Design option (Rajesh Namase, 2026-12-02).
 - 2026-12-02: Weather tile ports the phone widget's rule: UV by day, high and low after sunset, next sunset or sunrise, rain chance from 20% (Rajesh Namase, 2026-12-02: "Similar to the S23 phone, add more things like UV, Sunset Sunrise").
 - 2026-12-02: Sessions and usage from both Claude accounts on this Mac; the TechLila account shows its 5-hour and weekly limits (Rajesh Namase, 2026-12-02).
+- 2026-12-02: Usage bars use traffic-light colors, green, amber and red by the usage thresholds, not the Claude hue (Rajesh Namase, 2026-12-02: "can we use proper green/red bars there?").
