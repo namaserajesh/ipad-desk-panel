@@ -1,0 +1,52 @@
+/* Design control (loaded only at /?design=1). Fixed colors on purpose: the panel must read the same in every theme. */
+.dc {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40; width: 330px; max-height: calc(100% - 32px);
+  overflow-y: auto; -webkit-overflow-scrolling: touch;
+  background: hsla(228, 14%, 9%, 0.97); color: hsl(228, 20%, 94%);
+  border: 1px solid hsl(228, 10%, 22%); border-radius: 16px; box-shadow: 0 20px 40px hsla(0, 0%, 0%, 0.45);
+  font: 14px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+.dc.is-collapsed { width: auto; }
+.dc-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px 10px 16px; }
+.dc-title { margin: 0; font-weight: 700; font-size: 14px; }
+.dc button { font: inherit; color: inherit; -webkit-appearance: none; border: 0; cursor: pointer; }
+.dc-toggle { background: hsl(228, 10%, 20%); border-radius: 8px; padding: 6px 12px; margin-left: 12px; min-height: 32px; }
+.dc-body { padding: 0 12px 14px; }
+.dc-body[hidden] { display: none; }
+.dc-find {
+  width: 100%; box-sizing: border-box; margin-bottom: 8px; padding: 8px 10px; border-radius: 8px; border: 0;
+  background: hsl(228, 10%, 16%); color: inherit; font: inherit; font-size: 16px; -webkit-appearance: none;
+}
+.dc-section { border-top: 1px solid hsl(228, 10%, 18%); }
+.dc-h {
+  display: block; width: 100%; text-align: left; background: none; padding: 10px 4px;
+  font-weight: 700; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: hsl(228, 10%, 66%);
+}
+.dc-h::after { content: "\2212"; float: right; }
+.dc-h[aria-expanded="false"]::after { content: "+"; }
+.dc-rows[hidden], .dc-row[hidden] { display: none; }
+.dc-row { display: flex; align-items: center; justify-content: space-between; padding: 4px 0 8px; }
+.dc-name { background: none; text-align: left; padding: 6px 4px; flex: 1 1 auto; min-height: 32px; font-weight: 500; }
+.dc-name:active { color: hsl(211, 100%, 70%); }
+.dc-opts { display: flex; flex-wrap: wrap; justify-content: flex-end; }
+.dc-opt { background: hsl(228, 10%, 18%); border-radius: 8px; padding: 6px 10px; margin: 2px 0 2px 4px; min-height: 32px; font-size: 13px; }
+.dc-opt[aria-pressed="true"] { background: hsl(211, 100%, 58%); color: #fff; font-weight: 600; }
+.dc-copy {
+  display: block; width: 100%; margin-top: 10px; padding: 10px; border-radius: 10px; min-height: 40px;
+  background: hsl(211, 100%, 58%); color: #fff; font-weight: 700;
+}
+.dc-out {
+  width: 100%; box-sizing: border-box; height: 150px; margin-top: 8px; border-radius: 8px; border: 0; padding: 8px;
+  background: hsl(228, 10%, 14%); color: inherit; font: 12px/1.4 Menlo, monospace;
+}
+.dc-about { margin-top: 10px; color: hsl(228, 10%, 70%); font-size: 13px; }
+.dc-about summary { cursor: pointer; padding: 6px 0; }
+.dc-flash { outline: 3px solid hsl(211, 100%, 60%) !important; outline-offset: 4px; }
+
+/* iPad frames */
+body.frame-landscape, body.frame-portrait { overflow: auto; background: hsl(228, 8%, 30%); }
+body.frame-landscape .board, body.frame-portrait .board {
+  margin: 24px auto; background: var(--color-bg); border-radius: 18px; box-shadow: 0 0 0 10px hsl(228, 6%, 12%);
+}
+body.frame-landscape .board { width: 1024px; height: 768px; }
+body.frame-portrait .board { width: 768px; height: 1024px; min-height: 0; }

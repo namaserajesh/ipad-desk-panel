@@ -1,0 +1,56 @@
+# Changelog
+
+All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+### Added
+- Weather details as on the phone widget: feels like, UV by day, high and low after sunset (tomorrow's until
+  midnight), the next sunset or sunrise, rain chance from 20%; "Everything at once" as a Design option.
+- Sessions from every Claude account on the Mac, read from Claude Code's session registry, with the account named
+  when two are open; the list survives helper restarts and drops closed terminals after 15 quiet minutes.
+- Usage for every account: one bar per window (5-hour, weekly) with time left when two or more accounts report.
+
+### Changed
+- `usage_account` is replaced by `usage_accounts` (empty = every account found) and `account_labels`.
+- Weather coordinates go out at two decimals.
+
+## [0.2.0] - 2026-12-02
+
+### Added
+- MIT license, contributing and security notes; the project is open source.
+- `launchd/desk-panel.plist.example`, a LaunchAgent template for any Mac.
+- Direction B page: six iOS Home Screen style tiles (clock, weather, Claude weekly usage, Claude Code sessions,
+  Clockify, Mac) and a timers sheet opened from the clock.
+- Air quality from Google Air Quality, India's NAQI first, Universal AQI as fallback.
+- Clockify: running entry, today and this month, key read fresh from the config each minute.
+- Page auto-reload when the served files change.
+- Home-screen icon and favicon.
+
+### Changed
+- README covers setup on any Mac: hook table, the status line usage contract, security notes.
+- Weather glyph is a yellow sun or pale moon by default; the white outline stays as a Design option.
+- Narrow layouts: one scrolling column under 600 px wide (phone, Split View, zoom), two columns in phone landscape,
+  one page scroll in portrait.
+- Claude usage shows the weekly limit only, with time left ("3 days / 5 hours left").
+- The clock scales to fit its box (Safari 12 draws the font wider).
+
+### Fixed
+- The icon sprite's inline style was blocked by the page CSP and pushed the board 155 px down.
+- Design review (20 checks, five groups): paired text and fill colors in every theme so text on orange, green and
+  blue fills passes 4.5:1; red text in Night Dim and orange text in Light now pass; Mac warning labels take their
+  color; "Waiting for the Mac" in every tile when the Mac never answered; Clockify, AQI and weather show their age
+  when late; a rejected panel key keeps retrying with a pointer to Settings; a finished timer clears on every way
+  out; preset chips explain why they are off; the clock no longer forces a layout every second; sessions and
+  Clockify redraw only when their content changes.
+- The helper drops a Clockify key the service rejects and no longer sends session folders to the page.
+- Usage read only from the chosen account's files (`usage_account`), so two Claude accounts no longer alternate.
+- States from the v2 audit: banner before the first load, stale dimming that kept text readable, weather error and
+  age, sheet focus trap and fade, Change key cancel, timer presets that wiped a running countdown, a finished timer
+  that left no trace, keyboard access to the settings radios, sample data leaking to the plain page.
+
+## [0.1.0] - 2026-12-02
+
+### Added
+- Standard-library helper: LAN-only page server, Claude Code hook receiver, Mac stats through libSystem, weather.
+- First panel page and the v2 redesign (superseded by direction B).

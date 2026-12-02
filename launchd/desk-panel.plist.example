@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Starts the Desk Panel helper at login and restarts it if it stops.
+  1. Replace /PATH/TO/desk-panel with the folder holding desk_panel.py, and /Users/YOU with your home folder.
+  2. Use the python3 from `command -v python3` (3.10 or newer).
+  3. Copy to ~/Library/LaunchAgents/local.desk-panel.plist, then:
+     launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.desk-panel.plist
+-->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>local.desk-panel</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/opt/homebrew/bin/python3</string>
+		<string>-I</string>
+		<string>/PATH/TO/desk-panel/desk_panel.py</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<key>ThrottleInterval</key>
+	<integer>30</integer>
+	<key>ProcessType</key>
+	<string>Background</string>
+	<key>StandardErrorPath</key>
+	<string>/Users/YOU/Library/Logs/desk-panel.log</string>
+	<key>StandardOutPath</key>
+	<string>/Users/YOU/Library/Logs/desk-panel.log</string>
+</dict>
+</plist>
