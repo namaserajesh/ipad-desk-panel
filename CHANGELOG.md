@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Added
+- A chime and an orange outline on the Sessions tile when a session starts waiting for you; Settings can turn the
+  sound off, and the tile says when the iPad needs a tap before it may play sound.
+- Working rows name the last tool used ("Working · Bash · 3 min").
+- Rain from the next 12 hours: "Rain ~5 PM" when an hour has a 40% chance or better.
+- Monthly Clockify hour goals by project (`clockify_goals`), with progress and pace ("1 h 10 min behind").
+
 ### Changed
 - Weather icons are multicolor for every condition: white clouds, yellow sun and lightning, blue rain.
 - Night style defaults to Dim, which keeps each widget's colors; Red is still in Settings.

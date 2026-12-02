@@ -414,6 +414,13 @@ body.night .ck-proj .dot { color: var(--color-text-secondary) !important; }
 .ck-l { font-size: 13px; font-weight: 600; color: var(--color-text-secondary); }
 .ck-v { font-size: 28px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.15; margin: 1px 0 12px; white-space: normal; }
 .ck-v:last-child { margin-bottom: 0; }
+.ck-goal { margin-top: 2px; }
+.ck-goal-top { display: flex; justify-content: space-between; align-items: baseline; }
+.ck-goal-v { font-size: 15px; font-weight: 700; }
+.ck-goal-pace { font-size: 12px; font-weight: 600; margin-top: 3px; }
+.ck-goal-pace.c-good { color: var(--color-good); }
+.t-sessions.needs-you { box-shadow: 0 0 0 3px var(--color-warning); }   /* a session waits for you: the whole tile says so */
+.alert-hint { font-size: 12px; font-weight: 500; color: var(--color-text-tertiary); margin-top: 6px; }
 .ck-setup { margin-top: 12px; font-size: 15px; color: var(--color-text-secondary); }
 .ck-setup strong { display: block; font-size: 17px; color: var(--color-text); font-weight: 600; margin-bottom: 4px; }
 
@@ -439,6 +446,7 @@ body.narrow .ck-body { flex-direction: column; }
 body.narrow .ck-stats { width: auto; border-left: 0; border-top: 1px solid var(--color-separator); padding: 12px 0 0; margin: 12px 0 0;
   display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto; grid-auto-flow: column; }
 body.narrow .ck-v { white-space: nowrap; margin-bottom: 0; }
+body.narrow .ck-goal { grid-column: 1 / -1; margin-top: 10px; }
 body.narrow .ck-elapsed { font-size: 52px; }
 body.narrow .mac-rings { justify-content: space-between; }
 body.narrow .mac-ring { width: 31%; }

@@ -44,6 +44,7 @@ The page reloads itself when the files in `web/` change, so an update reaches th
 | `clock_24h` | Default clock; the iPad's Settings override it | Restart |
 | `usage_accounts` | Claude accounts whose usage to show, by config folder name without the dot (`claude`, `claude-work`); empty shows every account found | Restart |
 | `account_labels` | Names for accounts, e.g. `{"claude-work": "Work"}`; default `Main` for `~/.claude`, else the folder suffix | Restart |
+| `clockify_goals` | Monthly hour goals by Clockify project, e.g. `[{"label": "Work", "hours": 100, "projects": ["Project A", "Project B"]}]`; the first shows under the month total with its pace | Restart |
 | `clockify_api_key` | Clockify > Profile settings > API; leave empty to hide the numbers | Within a minute |
 | `aqi_key_file` | File holding a Google Air Quality API key (sent as a header only); no key, no AQI | Next fetch |
 | `panel_key`, `hook_secret` | Generated; the iPad key and the hooks' header | Restart |

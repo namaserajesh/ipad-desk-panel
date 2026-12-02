@@ -233,18 +233,29 @@
       now: s0 + { day: 13.5, evening: 20.5, night: 2.5, rain: 15 }[pick] * 3600,
       w: { temp: rain ? 24 : day ? 31 : 21, feels: rain ? 26 : day ? 34 : 21, code: rain ? 61 : 0, is_day: day ? 1 : 0,
         humidity: rain ? 88 : 34, uv: rain ? 2.1 : day ? 6.4 : 0, max: 31, min: 18,
-        days: [oneDay(0, 31, 18, rain ? 80 : 0), oneDay(86400, 30, 17, 10)], fetched_at: serverNow() }
+        days: [oneDay(0, 31, 18, rain ? 80 : 0), oneDay(86400, 30, 17, 10)], fetched_at: serverNow(),
+        rain_hours: rain ? [{ t: s0 + 16 * 3600, p: 70 }, { t: s0 + 17 * 3600, p: 85 }] : [] }
     };
   }
   function tempPair(dd) {
     return dd && typeof dd.max === 'number' && typeof dd.min === 'number' ? 'H:' + Math.round(dd.max) + '°  L:' + Math.round(dd.min) + '°' : '';
   }
+  // the first of the next 12 hours with a 40% or better chance of rain
+  function nextRain(w, now) {
+    var hs = w.rain_hours || [];
+    for (var i = 0; i < hs.length; i++) {
+      if (typeof hs[i].p === 'number' && hs[i].p >= 40 && hs[i].t + 3600 > now) { return hs[i]; }
+    }
+    return null;
+  }
   function renderWeatherDetails(w, now, age) {
     var rule = weatherRule(w, now), all = d('weatherDetail') === 'all';
-    var rain = rule && typeof rule.view.rain === 'number' && rule.view.rain >= 20 ? Math.round(rule.view.rain) : null;
+    var soon = nextRain(w, now);
+    var soonAt = soon ? (soon.t <= now ? 'now' : shortTime(new Date(soon.t * 1000)).replace(':00', '')) : '';
+    var rain = soon ? Math.round(soon.p) : null;
     var feels = typeof w.feels === 'number' ? 'Feels ' + Math.round(w.feels) + '°' : '';
     var info = weatherInfo(w.code, w.is_day);
-    var first = all ? info.text : (rain !== null ? 'Rain ' + rain + '%' : info.text);
+    var first = all || rain === null ? info.text : (soonAt === 'now' ? 'Rain likely now' : 'Rain ~' + soonAt);
     setText('wx-text', [first, feels].filter(Boolean).join(' · ') + (age > 3600 ? ' · ' + ago(age) : ''));
     var uv = typeof w.uv === 'number' ? uvLevel(w.uv) : null;
     var sunText = rule && rule.sun ? shortTime(new Date(rule.sun.at * 1000)) : '';
@@ -263,7 +274,7 @@
       setUse($('wx-g-sun').querySelector('svg'), sunIcon);
       setText('wx-g-sun-text', sunText); setText('wx-g-sun-sr', sunName + ' ' + sunText);
       setText('wx-g-hl', tempPair(rule ? rule.view : w));
-      var wet = rain !== null ? [rain + '%', 'Rain chance ' + rain + '%']
+      var wet = rain !== null ? [soonAt === 'now' ? 'Rain' : '~' + soonAt, 'Rain likely ' + (soonAt === 'now' ? 'now' : 'around ' + soonAt) + ', ' + rain + '%']
         : typeof w.humidity === 'number' ? [Math.round(w.humidity) + '%', 'Humidity ' + Math.round(w.humidity) + '%'] : null;
       setHidden('wx-g-wet', !wet);
       if (wet) { setText('wx-g-wet-text', wet[0]); setText('wx-g-wet-sr', wet[1]); }
@@ -438,13 +449,26 @@
   function sessionSub(r, now) {
     var age = mins(now - r.since);
     if (r.state === 'waiting') { return (r.detail === 'needs permission' ? 'Needs you' : 'Your turn') + ' · ' + age; }
-    if (r.state === 'working') { return 'Working · ' + age; }
+    if (r.state === 'working') { return 'Working · ' + (r.tool ? r.tool + ' · ' : '') + age; }
     if (r.state === 'done') { return 'Done · ' + age + ' ago'; }
     if (r.state === 'error') { return 'Error · ' + (ERROR_WORDS[r.detail] || 'stopped'); }
     if (r.state === 'unknown') { return 'No update for ' + mins(now - (r.last || r.since)); }
     return 'Ready';
   }
-  var sessionSig = '';
+  var sessionSig = '', waitSeen = null;   // waitSeen: ids that were waiting at the last render (null = first render)
+  function needsYouAlert(rows, demo) {
+    var now = {}, fresh = false, i, key;
+    for (i = 0; i < rows.length; i++) {
+      if (rows[i].state !== 'waiting') { continue; }
+      key = rows[i].id || rows[i].label;
+      now[key] = 1;
+      if (waitSeen && !waitSeen[key]) { fresh = true; }
+    }
+    waitSeen = now;
+    var on = (prefs.alert || 'on') !== 'off';
+    if (fresh && on && !demo) { chime(3); announce('A Claude Code session needs you'); }
+    setHidden('alert-hint', !(on && !audio && rows.length));
+  }
   function renderSessions(data) {
     var list = $('sessions'), now = serverNow(), more = $('sessions-more');
     if (!state.data) {
@@ -468,7 +492,8 @@
       }
       return;
     }
-    var rows = d('demoSessions') === 'demo' ? demoSessions(now) : (data.sessions || []);
+    var demoRows = d('demoSessions') === 'demo';
+    var rows = demoRows ? demoSessions(now) : (data.sessions || []);
     setTileState('t-sessions', rows.length ? 'live' : 'empty');
     setText('sessions-empty', 'No Claude Code sessions right now. Each one shows here as soon as it starts.');
     setHidden('sessions-empty', rows.length > 0);
@@ -505,6 +530,8 @@
     if (waitingN) { parts.push(waitingN + (waitingN === 1 ? ' needs you' : ' need you')); }
     if (!parts.length && rows.length) { parts.push(rows.length + (rows.length === 1 ? ' session' : ' sessions')); }
     setText('sessions-meta', parts.join(' · '));
+    $('t-sessions').classList.toggle('needs-you', waitingN > 0);
+    needsYouAlert(rows, demoRows);
     // tell the reader when rows sit below the fold (the list scrolls inside its tile in landscape only)
     var overflow = !document.body.classList.contains('portrait') && !document.body.classList.contains('narrow') &&
       list.scrollHeight > list.clientHeight + 2;
@@ -515,11 +542,11 @@
   // ---- Clockify ----
   function demoClockify(data) {
     var now = serverNow(), mode = d('demoClockify');
-    if (mode === 'running') { return { state: 'ok', c: { today_s: 15480, month_s: 221400, fetched_at: now, running: { description: 'Desk Panel redesign', project: 'Client work', color: '#4CAF50', start: now - 4360 } } }; }
-    if (mode === 'idle') { return { state: 'ok', c: { today_s: 15480, month_s: 221400, fetched_at: now, running: null } }; }
+    if (mode === 'running') { return { state: 'ok', c: { today_s: 15480, month_s: 221400, fetched_at: now, running: { description: 'Desk Panel redesign', project: 'Client work', color: '#4CAF50', start: now - 4360 } }, goals: [{ label: 'Work', hours: 100, month_s: 144000, running: true }] }; }
+    if (mode === 'idle') { return { state: 'ok', c: { today_s: 15480, month_s: 221400, fetched_at: now, running: null }, goals: [{ label: 'Work', hours: 100, month_s: 144000, running: false }] }; }
     if (mode === 'off' || mode === 'rejected' || mode === 'error') { return { state: mode, c: null }; }
     if (!state.data) { return { state: waiting() ? 'unreachable' : 'loading', c: null }; }
-    return { state: data.clockify_state || 'loading', c: data.clockify };
+    return { state: data.clockify_state || 'loading', c: data.clockify, goals: data.clockify_goals || [] };
   }
   var ckSig = '';
   function renderClockify(data) {
@@ -585,6 +612,27 @@
     setText('ck-elapsed', run ? hms(at - run.start) : 'Not tracking');
     setText('ck-today', hm(c.today_s + extra));
     setText('ck-month', hm(c.month_s + extra));
+    renderGoal(demoClockify(state.data).goals || [], extra, at);
+  }
+  // Monthly hour goal: progress, and pace against the share of the month gone (100 h by the 31st = 3.2 h a day)
+  function renderGoal(goals, extra, at) {
+    var g = goals[0];
+    setHidden('ck-goal', !g);
+    if (!g) { return; }
+    var done = (g.month_s + (g.running ? extra : 0)) / 3600, target = g.hours;
+    var now = new Date(at * 1000), start = new Date(now.getFullYear(), now.getMonth(), 1);
+    var end = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    var due = target * Math.min(1, (now - start) / (end - start)), gap = done - due;
+    var cls = gap >= -0.5 ? 'c-good' : gap >= -target * 0.1 ? 'c-warn' : 'c-bad';
+    setText('ck-goal-l', g.label);
+    setText('ck-goal-v', Math.floor(done) + ' of ' + target + ' h');
+    setClass($('ck-goal-track'), 'ub-track ' + cls);
+    setClass($('ck-goal-fill'), 'ub-fill ' + cls);
+    $('ck-goal-fill').style.width = Math.min(100, done / target * 100).toFixed(1) + '%';
+    var pace = done >= target ? 'Goal reached' : Math.abs(gap) < 0.5 ? 'On pace' :
+      mins(Math.abs(gap) * 3600) + (gap > 0 ? ' ahead' : ' behind');
+    setText('ck-goal-pace', pace);
+    setClass($('ck-goal-pace'), 'ck-goal-pace num ' + cls);
   }
 
   // ---- Mac ----
@@ -847,7 +895,7 @@
     var night = (state.data && state.data.night) || [22, 7];
     setText('set-night-l', 'At night, ' + hourLabel(night[0]) + ' to ' + hourLabel(night[1]));
     var groups = document.querySelectorAll('#settings [data-setting]');
-    var values = { theme: prefs.theme || 'dark', night: prefs.night || 'dim', clock: clock24() ? '24' : '12' };
+    var values = { theme: prefs.theme || 'dark', night: prefs.night || 'dim', clock: clock24() ? '24' : '12', alert: prefs.alert || 'on' };
     for (var i = 0; i < groups.length; i++) {
       var btns = groups[i].querySelectorAll('.seg-btn');
       for (var j = 0; j < btns.length; j++) {
@@ -895,15 +943,16 @@
       src.buffer = audio.createBuffer(1, 1, 22050);
       src.connect(audio.destination);
       src.start(0);
+      setHidden('alert-hint', true);
     } catch (e) { audio = null; }
   }
   document.addEventListener('touchend', unlockAudio, false);
   document.addEventListener('click', unlockAudio, false);
-  function chime() {
+  function chime(count) {
     if (!audio) { return; }
     try {
       var notes = [880, 1108.73, 1318.51];
-      for (var i = 0; i < 6; i++) {
+      for (var i = 0; i < (count || 6); i++) {
         var osc = audio.createOscillator(), gain = audio.createGain(), at = audio.currentTime + i * 0.18;
         osc.type = 'sine'; osc.frequency.value = notes[i % 3];
         gain.gain.setValueAtTime(0.0001, at);

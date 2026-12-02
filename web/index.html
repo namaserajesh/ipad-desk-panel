@@ -112,6 +112,7 @@
     <div class="tile-head"><h2 class="tile-title c-claude" id="h-sessions"><svg class="glyph" aria-hidden="true"><use xlink:href="#g-claude"></use></svg>Claude Code</h2><div class="tile-meta" id="sessions-meta"></div></div>
     <ul class="sessions" id="sessions" aria-labelledby="h-sessions" tabindex="0"></ul>
     <div class="sessions-more" id="sessions-more" hidden></div>
+    <div class="alert-hint" id="alert-hint" hidden>Tap the screen once to turn on the alert sound</div>
     <p class="tile-empty" id="sessions-empty" hidden>No Claude Code sessions right now. Each one shows here as soon as it starts.</p>
   </section>
 
@@ -126,6 +127,11 @@
       <div class="ck-stats">
         <div class="ck-l">Today</div><div class="ck-v num" id="ck-today"></div>
         <div class="ck-l" id="ck-month-l">This month</div><div class="ck-v num" id="ck-month"></div>
+        <div class="ck-goal" id="ck-goal" hidden>
+          <div class="ck-goal-top"><span class="ck-l" id="ck-goal-l"></span><span class="ck-goal-v num" id="ck-goal-v"></span></div>
+          <div class="ub-track" id="ck-goal-track" aria-hidden="true"><div class="ub-fill" id="ck-goal-fill"></div></div>
+          <div class="ck-goal-pace num" id="ck-goal-pace"></div>
+        </div>
       </div>
     </div>
     <div class="ck-setup" id="ck-setup" hidden></div>
@@ -172,6 +178,12 @@
         <button type="button" class="seg-btn" role="radio" data-value="off">Same</button>
         <button type="button" class="seg-btn" role="radio" data-value="dim">Dim</button>
         <button type="button" class="seg-btn" role="radio" data-value="red">Red</button>
+      </div>
+      <p class="field-label" id="set-alert-l">Sound when a session needs you</p>
+      <div class="segmented" role="radiogroup" aria-labelledby="set-alert-l" data-setting="alert">
+        <span class="seg-thumb" aria-hidden="true"></span>
+        <button type="button" class="seg-btn" role="radio" data-value="on">On</button>
+        <button type="button" class="seg-btn" role="radio" data-value="off">Off</button>
       </div>
     </div>
     <div class="set-row">

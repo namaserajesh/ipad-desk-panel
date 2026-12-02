@@ -144,3 +144,6 @@ Sentence case. Buttons are verbs. No exclamation marks, no emoji, no trailing pe
 - 2026-12-02: Weather lines read condition, then sunset or sunrise, then UV (or high/low at night), then AQI (Rajesh Namase, 2026-12-02: "show Sunset then UV then AQI").
 - 2026-12-02: Weather icons in color for every condition, clouds and rain included (Rajesh Namase, 2026-12-02: "Show the weather icon in color for clouds too").
 - 2026-12-02: Night style defaults to Dim; Night Red stays in Settings but is never the default (Rajesh Namase, 2026-12-02: "I don't want to use Night red for widgets").
+- 2026-12-02: A session waiting for you chimes once and outlines the Sessions tile in the warning color; working rows name the last tool (Rajesh Namase, 2026-12-02).
+- 2026-12-02: Rain line uses the next 12 hours (first hour at 40% or more) instead of the day's chance (Rajesh Namase, 2026-12-02).
+- 2026-12-02: Clockify shows a monthly hour goal with pace against the share of the month gone; the goal's projects live in the local config only (Rajesh Namase, 2026-12-02).

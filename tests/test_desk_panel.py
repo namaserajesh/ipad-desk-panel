@@ -202,7 +202,7 @@ class ClockifyTest(unittest.TestCase):
 
     def test_bad_rows_skipped(self):
         out = dp.summarize_entries(["x", {}, {"timeInterval": {"start": "nope"}}], self.NOW, self.MONTH, self.DAY)
-        self.assertEqual(out, {"month_s": 0, "today_s": 0, "running": None})
+        self.assertEqual(out, {"month_s": 0, "today_s": 0, "running": None, "by_project": {}})
 
     def test_local_midnights(self):
         month, day = dp.local_midnights(time.mktime((2026, 12, 2, 15, 30, 0, 0, 0, -1)))
@@ -228,6 +228,47 @@ class ClientAllowedTest(unittest.TestCase):
                          ("192.168.2.20", False), ("100.101.102.103", False), ("8.8.8.8", False),
                          ("2001:db8::1", False), ("not-an-ip", False)]:
             self.assertEqual(self.app.client_allowed(host, now), ok, host)
+
+
+class GoalsAndToolsTest(unittest.TestCase):
+    def test_goal_sums_listed_projects_case_blind(self):
+        summary = {"by_project": {"alpha": 7200, "beta": 3600, "other": 9999}, "running": {"project": "Beta"}}
+        goals = dp.clockify_goals(summary, [{"label": "Work", "hours": 100, "projects": ["Alpha", "BETA", "Gamma"]}])
+        self.assertEqual(goals, [{"label": "Work", "hours": 100, "month_s": 10800, "running": True}])
+
+    def test_bad_goals_skipped(self):
+        summary = {"by_project": {"a": 1}, "running": None}
+        self.assertEqual(dp.clockify_goals(summary, [{"hours": 0, "projects": ["a"]}, {"hours": 5}, "x"]), [])
+        self.assertEqual(dp.clockify_goals(None, [{"hours": 5, "projects": ["a"]}]), [])
+
+    def test_by_project_counts_only_this_month(self):
+        entries = [{"timeInterval": {"start": "2026-11-30T23:00:00Z", "end": "2026-12-01T01:00:00Z"}, "project": {"name": "Alpha"}}]
+        month_start = dp.parse_iso("2026-12-01T00:00:00Z")
+        out = dp.summarize_entries(entries, month_start + 86400, month_start, month_start + 3600 * 20)
+        self.assertEqual(out["by_project"], {"alpha": 3600})
+
+    def test_short_tool_names(self):
+        self.assertEqual(dp.short_tool("Bash"), "Bash")
+        self.assertEqual(dp.short_tool("mcp__claude-in-chrome__computer"), "Claude In Chrome")
+        self.assertEqual(dp.short_tool("mcp__plugin_github_github__create_pr"), "Github")
+        self.assertEqual(dp.short_tool("<script>"), "script")
+
+    def test_tool_shows_while_working_only(self):
+        s = dp.Sessions()
+        s.event("tool", {"session_id": "s1", "tool_name": "Edit"}, 100)
+        s.event("prompt", {"session_id": "s1"}, 50)
+        self.assertEqual(s.snapshot(110)[0]["tool"], "")              # a new prompt clears the last tool
+        s.event("tool", {"session_id": "s1", "tool_name": "Edit"}, 120)
+        self.assertEqual(s.snapshot(125)[0]["tool"], "Edit")
+        s.event("stop", {"session_id": "s1"}, 130)
+        self.assertEqual(s.snapshot(135)[0]["tool"], "")
+
+    def test_hook_scan_reads_tool_name(self):
+        self.assertEqual(dp.scan_fields(b'{"session_id":"a","tool_name":"Bash","tool_input":{}}')["tool_name"], "Bash")
+
+    def test_rain_hours_parsed(self):
+        raw = {"hourly": {"time": [1, 2, 3], "precipitation_probability": [0, 60, None]}}
+        self.assertEqual(dp.parse_weather(raw, 0)["rain_hours"], [{"t": 1, "p": 0}, {"t": 2, "p": 60}, {"t": 3, "p": None}])
 
 
 class RegistryTest(unittest.TestCase):

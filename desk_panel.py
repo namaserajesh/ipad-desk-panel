@@ -74,7 +74,8 @@ DEFAULT_CONFIG = {
     "night_end_hour": 7,
     "clock_24h": False,
     "usage_accounts": [],            # Claude accounts whose usage to show (config folder name without the dot); [] = all found
-    "account_labels": {},            # e.g. {"claude-techlila": "TechLila"}; default "Main" for claude, else the folder suffix
+    "account_labels": {},
+    "clockify_goals": [],            # e.g. [{"label": "Work", "hours": 100, "projects": ["Project A", "Project B"]}]            # e.g. {"claude-techlila": "TechLila"}; default "Main" for claude, else the folder suffix
     "clockify_api_key": "",          # Clockify > Profile settings > API; read fresh each minute, no restart needed
     "aqi_key_file": "~/.config/google-airquality-api-key",   # the S23 widget's key; sent as a header, never logged
 }
@@ -127,7 +128,7 @@ def load_config(config_dir: Path = CONFIG_DIR) -> dict:
 # ---- Claude Code sessions --------------------------------------------------------------------------------------
 
 _FIELD_RE = {name: re.compile(r'"%s"\s*:\s*"((?:[^"\\]|\\.){0,600})"' % name) for name in
-             ("session_id", "cwd", "notification_type", "session_title", "error")}
+             ("session_id", "cwd", "notification_type", "session_title", "error", "tool_name")}
 
 
 def scan_fields(head: bytes) -> dict:
@@ -218,6 +219,19 @@ def read_session_registry(accounts: list[tuple[str, Path]]) -> dict[str, dict] |
     return out if readable else None
 
 
+def short_tool(name: str) -> str:
+    """Hook tool names for a row: Bash, Edit, Read stay; mcp__claude-in-chrome__computer becomes "Claude In Chrome"."""
+    name = re.sub(r"[^A-Za-z0-9_.:-]", "", name or "")[:80]
+    if name.startswith("mcp__"):
+        server = name[5:].split("__", 1)[0]
+        for prefix in ("plugin_", "claude_ai_"):
+            if server.startswith(prefix):
+                server = server[len(prefix):]
+        server = server.split("_", 1)[-1] if server.count("_") and server.startswith(("github_", "slack_")) else server
+        name = re.sub(r"[-_]+", " ", server).strip().title()
+    return name[:20]
+
+
 class Sessions:
     """Session states from hook events, kept in memory. With a registry, every open session is listed even before
     its first hook since a helper restart, and a hook-only row (closed terminal) goes once it is quiet."""
@@ -265,6 +279,10 @@ class Sessions:
                 entry["cwd"] = fields["cwd"][:500]
             if fields.get("session_title"):
                 entry["title"] = fields["session_title"][:80]
+            if event == "tool":
+                entry["tool"] = short_tool(fields.get("tool_name", ""))
+            elif event == "prompt":
+                entry["tool"] = ""
             # a finished tool keeps "working" and only refreshes the heartbeat; after "waiting" it means the
             # permission prompt was answered, so the state below flips back to working
             if event == "tool" and entry["state"] == "working":
@@ -305,6 +323,7 @@ class Sessions:
                 label = reg["name"] if reg and reg["name"] and (reg["named"] or not s.get("title")) else fallback
                 rows.append({
                     "id": sid[:8],
+                    "tool": s.get("tool", "") if state == "working" else "",
                     "label": label,
                     "account": reg["account"] if reg else "",
                     "state": state,
@@ -522,7 +541,7 @@ def local_networks() -> list:
 WEATHER_URL = ("https://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f"
                "&current=temperature_2m,apparent_temperature,weather_code,is_day,relative_humidity_2m,uv_index"
                "&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_probability_max"
-               "&timezone=auto&forecast_days=2&timeformat=unixtime")
+               "&hourly=precipitation_probability&forecast_hours=12&timezone=auto&forecast_days=2&timeformat=unixtime")
 
 
 def _num(value):
@@ -547,7 +566,11 @@ def parse_weather(raw: dict, fetched_at: int) -> dict:
                      "sunrise": col("sunrise", i), "sunset": col("sunset", i), "uv_max": col("uv_index_max", i),
                      "rain": col("precipitation_probability_max", i)})
     today = days[0] if days else {}
+    hourly = raw.get("hourly") or {}
+    times, chances = hourly.get("time") or [], hourly.get("precipitation_probability") or []
+    rain_hours = [{"t": int(t), "p": _num(p)} for t, p in zip(times, chances) if _num(t) is not None][:12]
     return {
+        "rain_hours": rain_hours,
         "temp": _num(cur.get("temperature_2m")),
         "feels": _num(cur.get("apparent_temperature")),
         "code": cur.get("weather_code"),
@@ -640,6 +663,7 @@ def summarize_entries(entries: list, now: float, month_start: float, day_start: 
     """Seconds logged this month and today (a running entry counts up to now), plus the running entry."""
     month_s = today_s = 0.0
     running = None
+    by_project: dict[str, float] = {}
     for e in entries:
         if not isinstance(e, dict):
             continue
@@ -653,9 +677,36 @@ def summarize_entries(entries: list, now: float, month_start: float, day_start: 
             running = {"description": str(e.get("description") or "")[:200], "start": int(start),
                        "project": str(project.get("name") or "")[:120], "color": str(project.get("color") or "")[:9]}
             end = now
-        month_s += max(0.0, end - max(start, month_start))
+        in_month = max(0.0, end - max(start, month_start))
+        month_s += in_month
         today_s += max(0.0, end - max(start, day_start))
-    return {"month_s": int(month_s), "today_s": int(today_s), "running": running}
+        project = e.get("project") if isinstance(e.get("project"), dict) else {}
+        pname = str(project.get("name") or "").strip().lower()
+        if pname:
+            by_project[pname] = by_project.get(pname, 0.0) + in_month
+    return {"month_s": int(month_s), "today_s": int(today_s), "running": running,
+            "by_project": {k: int(v) for k, v in by_project.items()}}
+
+
+def clockify_goals(summary: dict | None, goals: list) -> list[dict]:
+    """Monthly hour goals from the local config, e.g. [{"label": "Work", "hours": 100, "projects": ["A", "B"]}]:
+    the month's seconds on those projects, and whether the running entry counts toward it."""
+    if not summary or not isinstance(goals, list):
+        return []
+    by_project = summary.get("by_project") or {}
+    running = (summary.get("running") or {}).get("project", "").strip().lower()
+    out = []
+    for goal in goals[:3]:
+        if not isinstance(goal, dict) or not isinstance(goal.get("projects"), list):
+            continue
+        names = {str(n).strip().lower() for n in goal["projects"] if str(n).strip()}
+        hours = _num(goal.get("hours"))
+        if not names or not hours or hours <= 0:
+            continue
+        out.append({"label": str(goal.get("label") or "Goal")[:16], "hours": hours,
+                    "month_s": sum(v for k, v in by_project.items() if k in names),
+                    "running": bool(running) and running in names})
+    return out
 
 
 def clockify_get(path: str, key: str):
@@ -783,7 +834,8 @@ class App:
             "weather": self.weather,
             "air": self.air,
             "weather_error": self.weather_error,
-            "clockify": self.clockify,
+            "clockify": {k: v for k, v in self.clockify.items() if k != "by_project"} if self.clockify else None,
+            "clockify_goals": clockify_goals(self.clockify, self.cfg.get("clockify_goals") or []),
             "clockify_state": self.clockify_state,
             "weather_configured": self.cfg.get("latitude") is not None and self.cfg.get("longitude") is not None,
             "place": self.cfg.get("place", ""),
