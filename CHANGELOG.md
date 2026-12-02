@@ -14,6 +14,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
   day already over, so nights and weekends no longer count against it.
 
 ### Changed
+- Clockify is fetched 10 times an hour (every 6 minutes), leaving room for other scripts on the same API key.
 - Weather icons are multicolor for every condition: white clouds, yellow sun and lightning, blue rain.
 - Night style defaults to Dim, which keeps each widget's colors; Red is still in Settings.
 - Usage bars are green, amber from 75% and red from 90%, so a limit near its end reads at a glance.
