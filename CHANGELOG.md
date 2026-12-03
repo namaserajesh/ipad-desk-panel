@@ -4,7 +4,14 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Added
+- Due on GitHub: with `github_due` on, the Sessions tile lists open issues titled `(due YYYY-MM-DD)` that fall due
+  within a week, soonest first (4 rows, then a count); late in red, today in orange. Design mode has a sample.
+
 ### Changed
+- Mac tile: memory shows memory pressure (Normal, High, Critical, colored by the kernel's pressure level) instead of
+  GB used, which always looks nearly full because macOS fills spare RAM with cache.
+- The "Can't reach the Mac" line names the address it is trying, so a changed Mac address shows at a glance.
 - Landscape layout: Clockify and Mac now sit on the left and the Claude Code sessions list on the right, under the
   Claude usage tile, so both Claude tiles share one side. Reading and focus order follow (sessions last).
 

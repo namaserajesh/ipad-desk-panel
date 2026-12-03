@@ -20,9 +20,9 @@
   var DESIGN_MODE = /[?&]design=1\b/.test(window.location.search);
   var DESIGN_DEFAULTS = { seconds: 'hide', clockWeight: 'semibold', weather: 'sky', weatherIcon: 'color', frame: 'auto',
     previewNight: 'off', demoSessions: 'live', demoUsage: 'live', demoConnection: 'live', demoClockify: 'live',
-    demoAqi: 'live', weatherDetail: 'now', demoWeather: 'live' };
+    demoAqi: 'live', weatherDetail: 'now', demoWeather: 'live', demoDue: 'live' };
   var DEMO_KEYS = { previewNight: 1, demoSessions: 1, demoUsage: 1, demoConnection: 1, demoClockify: 1, demoAqi: 1,
-    demoWeather: 1 };
+    demoWeather: 1, demoDue: 1 };
 
   // conn: loading | live | offline | error | auth
   var state = { data: null, conn: 'loading', lastOk: 0, everLoaded: false, failures: 0, skew: 0, pollTimer: null,
@@ -567,6 +567,61 @@
     if (overflow) { setText(more, Math.max(1, rows.length - Math.floor(list.clientHeight / 60)) + ' more · scroll the list'); }
   }
 
+  // ---- GitHub due list (open issues titled "(due YYYY-MM-DD)", within a week) ----
+  var DUE_MAX = 4, dueSig = '';
+  var WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  var WEEKDAYS_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  function demoDue() {
+    // invented sample rows only: this repo is public, so never copy real issue titles, repos or numbers here
+    return [{ title: 'Renew the example.com domain', repo: 'notes', number: 101, days: -2 },
+      { title: 'Reply to the hosting support ticket', repo: 'website', number: 202, days: 0 },
+      { title: 'Back up the photo library to the second drive', repo: 'notes', number: 103, days: 1 },
+      { title: 'Update the theme on the staging site', repo: 'website', number: 204, days: 3 },
+      { title: 'File the monthly expense report', repo: 'notes', number: 105, days: 6 }];
+  }
+  function dueWeekday(days, names) {
+    var t = new Date(serverNow() * 1000); t.setDate(t.getDate() + days); return names[t.getDay()];
+  }
+  function dueWhen(days) {
+    return days < 0 ? (-days) + ' d late' : days === 0 ? 'Today' : days === 1 ? 'Tmrw' : dueWeekday(days, WEEKDAYS);
+  }
+  function dueWhenLong(days) {
+    return days < 0 ? 'overdue by ' + (-days) + (days === -1 ? ' day' : ' days') : days === 0 ? 'due today' :
+      days === 1 ? 'due tomorrow' : 'due ' + dueWeekday(days, WEEKDAYS_LONG);
+  }
+  function renderDue(data) {
+    var box = $('due'), list = $('due-list'), demo = d('demoDue') === 'demo';
+    var rows = demo ? demoDue() : (state.data && data.due) || [];
+    if (!rows.length || (!demo && waiting())) { setHidden(box, true); dueSig = ''; return; }
+    setHidden(box, false);
+    var i, late = 0, today = 0, sig = '';
+    for (i = 0; i < rows.length; i++) {
+      if (rows[i].days < 0) { late++; } else if (rows[i].days === 0) { today++; }
+      if (i < DUE_MAX) { sig += rows[i].title + '|' + rows[i].days + ';'; }
+    }
+    if (sig !== dueSig) {
+      dueSig = sig;
+      clear(list);
+      for (i = 0; i < rows.length && i < DUE_MAX; i++) {
+        var r = rows[i];
+        var li = el('li', 'due-row' + (r.days < 0 ? ' is-late' : r.days === 0 ? ' is-today' : ''));
+        li.appendChild(el('span', 'due-name', r.title));
+        li.appendChild(el('span', 'due-when num', dueWhen(r.days)));
+        li.setAttribute('aria-label', r.title + ', ' + dueWhenLong(r.days) + ', ' + r.repo + ' issue ' + r.number);
+        list.appendChild(li);
+      }
+    }
+    var meta = [];
+    if (late) { meta.push(late + ' late'); }
+    if (today) { meta.push(today + ' today'); }
+    meta.push(rows.length + ' this week');
+    var old = !demo && data.due_state === 'error';
+    setText('due-meta', meta.join(' · ') + (old ? ' · not updated' : ''));
+    box.classList.toggle('is-old', old);
+    setHidden('due-more', rows.length <= DUE_MAX);
+    setText('due-more', '+' + (rows.length - DUE_MAX) + ' more this week');
+  }
+
   // ---- Clockify ----
   function demoClockify(data) {
     var now = serverNow(), mode = d('demoClockify');
@@ -702,9 +757,9 @@
     $('mac-rings').appendChild(wrap);
     mac[key] = { wrap: wrap, rw: rw, arc: arc, v: v, l: l };
   }
-  function setMacRing(r, pct, kind, value, label, phrase) {
+  function setMacRing(r, pct, kind, value, label, phrase, forced) {
     var known = pct !== null && pct !== undefined && !isNaN(pct);
-    var cls = known ? levelClass(pct, kind, 'c-mac') : 'c-mac';
+    var cls = forced || (known ? levelClass(pct, kind, 'c-mac') : 'c-mac');
     setClass(r.rw, 'mac-rw ' + cls);
     setAttr(r.arc, 'stroke-dashoffset', (MAC_C * (1 - (known ? Math.max(0, Math.min(100, pct)) : 0) / 100)).toFixed(2));
     setText(r.v, value);
@@ -732,9 +787,19 @@
     var cpu = s.cpu === null || s.cpu === undefined ? null : Math.round(s.cpu);
     setMacRing(mac.cpu, cpu, 'cpu', cpu === null ? 'n/a' : cpu + '%', 'CPU', cpu === null ? 'CPU not available' : 'CPU ' + cpu + ' percent');
     var memPct = s.mem_used && s.mem_total ? Math.round(100 * s.mem_used / s.mem_total) : null;
-    setMacRing(mac.mem, memPct, 'mem', memPct === null ? 'n/a' : Math.round(s.mem_used / 1073741824) + ' of ' + bytes(s.mem_total, 1024),
-      memPct >= LEVELS.mem[0] ? 'Memory ' + memPct + '%' : 'Memory',
-      memPct === null ? 'Memory not available' : 'Memory ' + memPct + ' percent used, ' + bytes(s.mem_used, 1024) + ' of ' + bytes(s.mem_total, 1024));
+    var used = memPct === null ? '' : ', ' + bytes(s.mem_used, 1024) + ' of ' + bytes(s.mem_total, 1024) + ' in use';
+    if (typeof s.mem_pressure === 'number') {
+      // memory pressure, as Activity Monitor shows it: the kernel's level picks the color and the word, so a busy but
+      // healthy Mac reads Normal in green; GB used always looks nearly full because macOS fills spare RAM with cache
+      var lvl = s.mem_pressure_level, word = lvl === 4 ? 'Critical' : lvl === 2 ? 'High' : 'Normal';
+      setMacRing(mac.mem, s.mem_pressure, 'mem', word, lvl === 4 || lvl === 2 ? 'Memory ' + s.mem_pressure + '%' : 'Memory',
+        'Memory pressure ' + word.toLowerCase() + ', ' + s.mem_pressure + ' percent' + used,
+        lvl === 4 ? 'c-bad' : lvl === 2 ? 'c-warn' : 'c-mac');
+    } else {
+      setMacRing(mac.mem, memPct, 'mem', memPct === null ? 'n/a' : Math.round(s.mem_used / 1073741824) + ' of ' + bytes(s.mem_total, 1024),
+        memPct >= LEVELS.mem[0] ? 'Memory ' + memPct + '%' : 'Memory',
+        memPct === null ? 'Memory not available' : 'Memory ' + memPct + ' percent used' + used);
+    }
     var diskPct = s.disk_total ? Math.round(100 * (s.disk_total - s.disk_free) / s.disk_total) : null;
     setMacRing(mac.disk, diskPct, 'disk', diskPct === null ? 'n/a' : bytes(s.disk_free) + ' free',
       diskPct >= LEVELS.disk[0] ? 'Disk ' + diskPct + '%' : 'Disk',
@@ -749,10 +814,11 @@
   var lastBannerKind = '';
   function renderBanner() {
     var conn = shownConn(), text = '';
-    if (conn === 'offline' && !state.everLoaded) { text = 'Can’t reach the Mac. Check that it’s awake and Desk Panel is running.'; }
+    var at = window.location.hostname ? ' at ' + window.location.hostname : '';   // an address change shows at a glance
+    if (conn === 'offline' && !state.everLoaded) { text = 'Can’t reach the Mac' + at + '. Check that it’s awake and Desk Panel is running.'; }
     else if (conn === 'offline') {
       var age = state.lastOk ? ago((nowMs() - state.lastOk) / 1000) : '2 min ago';
-      text = 'Can’t reach the Mac · Retrying · Last update ' + age + (state.failures >= 10 ? ' · Is the Mac awake?' : '');
+      text = 'Can’t reach the Mac' + at + ' · Retrying · Last update ' + age + (state.failures >= 10 ? ' · Is the Mac awake?' : '');
     } else if (conn === 'error') { text = 'The Mac answered with an error · Retrying'; }
     else if (conn === 'auth') { text = 'The Mac rejected the panel key · Settings › Change panel key'; }
     if (bannerText.nodeValue !== text) { bannerText.nodeValue = text; }
@@ -771,7 +837,7 @@
     renderTimerPill();
     renderBanner();
     var data = state.data || { now: serverNow(), weather_configured: true, place: '' };
-    renderWeather(data); renderUsage(data); renderSessions(data); renderClockify(data); renderMac(data);
+    renderWeather(data); renderUsage(data); renderDue(data); renderSessions(data); renderClockify(data); renderMac(data);
   }
 
   // ---- polling ----

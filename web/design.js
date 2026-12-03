@@ -28,6 +28,7 @@
     { title: 'States (sample data)', rows: [
       { key: 'demoSessions', name: 'Sessions', target: 't-sessions', opts: [['live', 'Live'], ['demo', 'All states']] },
       { key: 'demoUsage', name: 'Usage', target: 't-usage', opts: [['live', 'Live'], ['high', 'Near limit'], ['accounts', 'Two accounts']] },
+      { key: 'demoDue', name: 'Due (GitHub)', target: 't-sessions', opts: [['live', 'Live'], ['demo', 'Sample']] },
       { key: 'demoClockify', name: 'Clockify', target: 't-clockify', opts: [['live', 'Live'], ['running', 'Running'], ['idle', 'Not running'], ['off', 'No key'], ['rejected', 'Key rejected']] },
       { key: 'demoConnection', name: 'Connection', target: 'board', opts: [['live', 'Live'], ['offline', 'Offline'], ['error', 'Mac error']] }
     ] },

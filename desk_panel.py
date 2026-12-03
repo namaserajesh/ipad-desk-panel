@@ -11,7 +11,9 @@ The helper runs on the Mac:
   ``rate_limits`` data Claude Code hands it. This program never reads Claude credentials.
 
 Standard library only, and no subprocesses: this Mac slows down when many short-lived processes spawn, so Mac stats
-come from in-process calls into libSystem (``ctypes``).
+come from in-process calls into libSystem (``ctypes``). One exception, off by default: with ``github_due`` on, one
+``gh search issues`` runs every 10 minutes while the iPad is watching (at most 6 an hour), because GitHub needs the
+user's ``gh`` sign-in and reading it any other way would also spawn a process.
 """
 
 from __future__ import annotations
@@ -24,12 +26,13 @@ import os
 import re
 import secrets
 import socket
+import subprocess
 import sys
 import threading
 import time
 import urllib.error
 import urllib.parse
-from datetime import datetime
+from datetime import date, datetime, timedelta
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -65,6 +68,10 @@ AIR_URL = "https://airquality.googleapis.com/v1/currentConditions:lookup"
 CLOCKIFY_EVERY_S = 3600 // 10      # Clockify: 10 GETs an hour (Rajesh Namase, 2026-12-02; 20/h left scripts sharing the key refused for hours); Free workspaces may be capped
 CLOCKIFY_BACKOFF_MAX_S = 30 * 60   # at 30 requests an hour (clockify.me/help, read 2026-12-02), so a 429 waits, doubling
 CLOCKIFY_API = "https://api.clockify.me/api/v1"
+DUE_EVERY_S = 10 * 60              # GitHub due list: one gh search every 10 minutes while the iPad watches
+DUE_DAYS_AHEAD = 7                 # same window as the daily pending reminder
+DUE_RE = re.compile(r"\s*\(due ([0-9]{4}-[0-9]{2}-[0-9]{2})\)\s*$")
+GH_CANDIDATES = ("/opt/homebrew/bin/gh", "/usr/local/bin/gh", "/usr/bin/gh")
 
 DEFAULT_CONFIG = {
     "port": 8790,
@@ -81,6 +88,8 @@ DEFAULT_CONFIG = {
     "clockify_paused_until": "",     # local time, e.g. "2026-12-03T22:30": no Clockify calls until then, so another script
                                      # sharing the key gets the hourly cap; the cached figures stay on screen
     "aqi_key_file": "~/.config/google-airquality-api-key",   # the S23 widget's key; sent as a header, never logged
+    "github_due": False,             # list your open GitHub issues whose title ends "(due YYYY-MM-DD)", due within a week
+    "gh_path": "",                   # path to the gh CLI; "" = look in the usual Homebrew places
 }
 
 
@@ -450,6 +459,23 @@ class MacStats:
         pages = (vm.internal_page_count - vm.purgeable_count) + vm.wire_count + vm.compressor_page_count
         return pages * self.page_size
 
+    def _sysctl_int(self, name: bytes) -> int | None:
+        value = ctypes.c_int32(0)
+        length = ctypes.c_size_t(ctypes.sizeof(value))
+        if self._lib.sysctlbyname(name, ctypes.byref(value), ctypes.byref(length), None, 0) != 0:
+            return None
+        return int(value.value)
+
+    def memory_pressure(self) -> tuple[int, int] | tuple[None, None]:
+        """Activity Monitor's memory pressure: percent in use as the kernel's memorystatus sees it, and its level
+        (1 normal, 2 warning, 4 critical), which is what colors the graph. Used GB alone always looks nearly full,
+        because macOS fills spare RAM with cache."""
+        free_pct = self._sysctl_int(b"kern.memorystatus_level")
+        level = self._sysctl_int(b"kern.memorystatus_vm_pressure_level")
+        if free_pct is None or not 0 <= free_pct <= 100:
+            return None, None
+        return 100 - free_pct, level if level in (1, 2, 4) else 1
+
     def interface_bytes(self) -> tuple[int, int] | None:
         """Received and sent bytes summed over the en* interfaces (64-bit counters from NET_RT_IFLIST2)."""
         mib = (ctypes.c_int * 6)(CTL_NET, PF_ROUTE, 0, 0, NET_RT_IFLIST2, 0)
@@ -508,6 +534,11 @@ class MacStats:
         except Exception as exc:
             log(f"stats net: {exc!r}")
             out["net_rx_bps"] = out["net_tx_bps"] = None
+        try:
+            out["mem_pressure"], out["mem_pressure_level"] = self.memory_pressure()
+        except Exception as exc:
+            log(f"stats pressure: {exc!r}")
+            out["mem_pressure"] = out["mem_pressure_level"] = None
         out["disk_free"], out["disk_total"] = self.disk()
         out["mem_total"] = self.mem_total
         out["load"] = round(os.getloadavg()[0], 2)
@@ -814,6 +845,56 @@ def web_version() -> int:
 
 # ---- application state ------------------------------------------------------------------------------------------
 
+def parse_due_issues(items, today: date, days_ahead: int = DUE_DAYS_AHEAD) -> list[dict]:
+    """Open issues whose title ends "(due YYYY-MM-DD)" and fall due within ``days_ahead`` days (overdue included),
+    soonest first. Titles are shown as text only: control characters dropped, 120 characters at most."""
+    out = []
+    last = today + timedelta(days=days_ahead)
+    for item in items if isinstance(items, list) else []:
+        if not isinstance(item, dict):
+            continue
+        title = str(item.get("title") or "")
+        m = DUE_RE.search(title)
+        if not m:
+            continue
+        try:
+            due = date.fromisoformat(m.group(1))
+        except ValueError:
+            continue
+        if due > last:
+            continue
+        repo = item.get("repository") or {}
+        name = str(repo.get("nameWithOwner") or repo.get("name") or "") if isinstance(repo, dict) else ""
+        clean = re.sub(r"[\x00-\x1f\x7f]", " ", title[:m.start()]).strip()[:120]
+        out.append({"title": clean, "repo": name.split("/")[-1], "number": item.get("number"), "due": due.isoformat()})
+    out.sort(key=lambda r: (r["due"], r["repo"], r["number"] or 0))
+    return out
+
+
+def due_with_days(rows: list[dict], today: date) -> list[dict]:
+    """Days until due, worked out at serve time so the list stays right across midnight between fetches."""
+    return [dict(r, days=(date.fromisoformat(r["due"]) - today).days) for r in rows]
+
+
+def find_gh(configured: str) -> str:
+    for path in ([configured] if configured else []) + list(GH_CANDIDATES):
+        if path and os.path.isfile(path) and os.access(path, os.X_OK):
+            return path
+    return ""
+
+
+def fetch_due(gh: str, today: date) -> list[dict]:
+    """One `gh search issues` (the daily pending reminder's query): open issues the signed-in user wrote."""
+    env = dict(os.environ, GH_PROMPT_DISABLED="1", NO_COLOR="1",
+               PATH=os.pathsep.join([os.path.dirname(gh), os.environ.get("PATH", "/usr/bin:/bin")]))
+    done = subprocess.run([gh, "search", "issues", "--author=@me", "--state=open", "--limit", "300",
+                           "--json", "repository,number,title"],
+                          capture_output=True, text=True, timeout=45, env=env, stdin=subprocess.DEVNULL, check=False)
+    if done.returncode != 0:
+        raise RuntimeError(f"gh exited {done.returncode}")
+    return parse_due_issues(json.loads(done.stdout or "[]"), today)
+
+
 class App:
     def __init__(self, cfg: dict, usage_dir: Path = USAGE_DIR, stats: MacStats | None = None,
                  home: Path | None = None, clockify_cache: Path | None = None) -> None:
@@ -833,6 +914,8 @@ class App:
         self.clockify: dict | None = load_clockify_cache(self.clockify_cache, time.time())
         self.clockify_state = "loading"  # loading (not asked yet) | off (no key) | ok | rejected | error
         self._clockify = Clockify()
+        self.due: list[dict] | None = None
+        self.due_state = "off"          # off (github_due false or no gh) | loading | ok | error
         self.last_seen = 0.0
         self.stop = threading.Event()
         self._nets: list = []
@@ -894,6 +977,8 @@ class App:
             "clockify": {k: v for k, v in self.clockify.items() if not k.startswith("by_project")} if self.clockify else None,
             "clockify_goals": clockify_goals(self.clockify, self.cfg.get("clockify_goals") or []),
             "clockify_state": self.clockify_state,
+            "due": due_with_days(due, date.fromtimestamp(now)) if (due := self.due) is not None else None,   # read once: due_loop may swap it
+            "due_state": self.due_state,
             "weather_configured": self.cfg.get("latitude") is not None and self.cfg.get("longitude") is not None,
             "place": self.cfg.get("place", ""),
             "night": [self.cfg.get("night_start_hour", 22), self.cfg.get("night_end_hour", 7)],
@@ -956,6 +1041,28 @@ class App:
             except Exception as exc:
                 self.clockify_state = "error"
                 log(f"clockify: {type(exc).__name__}")
+
+    def due_loop(self) -> None:
+        next_at = 0.0
+        while not self.stop.wait(5):
+            now = time.time()
+            if not self.cfg.get("github_due"):
+                self.due, self.due_state = None, "off"
+                continue
+            if not self.active(now) or now < next_at:
+                continue
+            next_at = now + DUE_EVERY_S
+            gh = find_gh(str(self.cfg.get("gh_path") or ""))
+            if not gh:
+                self.due, self.due_state = None, "off"
+                continue
+            if self.due is None:
+                self.due_state = "loading"
+            try:
+                self.due, self.due_state = fetch_due(gh, date.fromtimestamp(now)), "ok"
+            except Exception as exc:   # keep the last good list on screen; the page marks it as old
+                self.due_state = "error"
+                log(f"github due: {type(exc).__name__}: {str(exc)[:120]}")
 
     def air_loop(self) -> None:
         next_at = 0.0
@@ -1103,7 +1210,7 @@ def main(argv: list[str]) -> int:
         return 0
     app = App(cfg)
     server = Server(("::", int(cfg["port"])), Handler, app)
-    for target in (app.stats_loop, app.weather_loop, app.air_loop, app.clockify_loop):
+    for target in (app.stats_loop, app.weather_loop, app.air_loop, app.clockify_loop, app.due_loop):
         threading.Thread(target=target, daemon=True).start()
     nets = ", ".join(str(n) for n in local_networks()) or "none found"
     log(f"Desk Panel {VERSION} on port {cfg['port']}; LAN subnets: {nets}")

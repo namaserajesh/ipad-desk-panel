@@ -461,5 +461,52 @@ class ConfigTest(unittest.TestCase):
             self.assertEqual(dp.load_config(Path(tmp))["hook_secret"], cfg["hook_secret"])
 
 
+class DueTest(unittest.TestCase):
+    TODAY = dp.date(2026, 12, 3)
+
+    def test_window_order_and_title_cleanup(self):
+        items = [
+            {"title": "Later thing (due 2026-12-20)", "repository": {"nameWithOwner": "o/a"}, "number": 1},
+            {"title": "Tomorrow (due 2026-12-04)", "repository": {"nameWithOwner": "o/b"}, "number": 2},
+            {"title": "Late\x07 one (due 2026-12-01)", "repository": {"nameWithOwner": "o/c"}, "number": 3},
+            {"title": "Edge of the week (due 2026-12-10)", "repository": {"nameWithOwner": "o/d"}, "number": 4},
+            {"title": "No date here", "repository": {"nameWithOwner": "o/e"}, "number": 5},
+            {"title": "Bad date (due 2026-02-30)", "repository": {"nameWithOwner": "o/f"}, "number": 6},
+            "not a dict",
+        ]
+        rows = dp.parse_due_issues(items, self.TODAY)
+        self.assertEqual([r["number"] for r in rows], [3, 2, 4])
+        self.assertEqual(rows[0], {"title": "Late  one", "repo": "c", "number": 3, "due": "2026-12-01"})
+
+    def test_days_worked_out_at_serve_time(self):
+        rows = [{"title": "x", "repo": "r", "number": 1, "due": "2026-12-04"}]
+        self.assertEqual(dp.due_with_days(rows, self.TODAY)[0]["days"], 1)
+        self.assertEqual(dp.due_with_days(rows, dp.date(2026, 12, 5))[0]["days"], -1)
+
+    def test_garbage_input_gives_nothing(self):
+        self.assertEqual(dp.parse_due_issues(None, self.TODAY), [])
+        self.assertEqual(dp.parse_due_issues({"title": "x (due 2026-12-03)"}, self.TODAY), [])
+
+    def test_off_by_default_and_in_data(self):
+        self.assertFalse(dp.DEFAULT_CONFIG["github_due"])
+        with tempfile.TemporaryDirectory() as tmp:
+            app = dp.App({"panel_key": "k"}, usage_dir=Path(tmp), stats=FakeStats(), home=Path(tmp),
+                         clockify_cache=Path(tmp) / "c.json")
+            data = app.data(time.time())
+            self.assertIsNone(data["due"])
+            self.assertEqual(data["due_state"], "off")
+
+    def test_find_gh_ignores_missing_configured_path(self):
+        self.assertNotEqual(dp.find_gh("/nonexistent/gh"), "/nonexistent/gh")
+
+
+@unittest.skipUnless(sys.platform == "darwin", "macOS only")
+class MemoryPressureTest(unittest.TestCase):
+    def test_reads_a_percent_and_a_level(self):
+        pct, level = dp.MacStats().memory_pressure()
+        self.assertTrue(0 <= pct <= 100)
+        self.assertIn(level, (1, 2, 4))
+
+
 if __name__ == "__main__":
     unittest.main()
