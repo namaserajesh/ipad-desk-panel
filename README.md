@@ -29,7 +29,9 @@ python3 desk_panel.py --show-secrets  # the panel key for the iPad and the hook 
 Set `latitude`, `longitude` and `place` in the config for weather, then restart the helper.
 
 On the iPad, open `http://<mac-name>.local:8790/` in Safari (the Mac's Bonjour name from System Settings > General > Sharing; unlike its IP address, it survives a router handing out a new address; iOS 12 may not open `.local` names, so there use `http://<mac-ip>:8790/` with a fixed address for the Mac, see below), then Share > Add to Home Screen and open it from that icon (full
-screen). Type the panel key there: a home-screen app keeps its own storage, separate from Safari. Set Auto-Lock to
+screen). Type the panel key there: a home-screen app keeps its own storage, separate from Safari. If the icon opens
+blank while Safari loads the panel, the app tried to start while the Mac was off or unreachable and iOS keeps that
+dead copy: double-click Home, swipe Desk Panel up, tap the icon again. A page that did load retries on its own. Set Auto-Lock to
 Never; Guided Access (triple-click Home) keeps it on the panel. A fixed address for the Mac is only needed if you use
 its IP address instead. A DHCP reservation on the router works only for the Mac's hardware Wi-Fi address (a Private
 Wi-Fi Address can change and move the Mac); where the router locks that page, set it on the Mac: System Settings >
