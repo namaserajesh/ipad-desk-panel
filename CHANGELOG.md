@@ -4,6 +4,10 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Changed
+- Landscape layout: Clockify and Mac now sit on the left and the Claude Code sessions list on the right, under the
+  Claude usage tile, so both Claude tiles share one side. Reading and focus order follow (sessions last).
+
 ### Fixed
 - Clockify tile at 1024x768: the goal lines no longer run out of the tile's bottom and right edge; the stats
   column is wider and tighter, and the goal lines wrap instead of overflowing.

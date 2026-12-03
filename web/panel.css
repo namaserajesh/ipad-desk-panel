@@ -247,7 +247,7 @@ body.kbd :focus { outline: 3px solid var(--color-accent); outline-offset: 2px; }
   display: grid; grid-gap: var(--board-gap);
   grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-template-rows: repeat(3, minmax(0, 1fr));
-  grid-template-areas: "clock clock weather usage" "sessions sessions clockify clockify" "sessions sessions mac mac";
+  grid-template-areas: "clock clock weather usage" "clockify clockify sessions sessions" "mac mac sessions sessions";   /* sessions sit under usage: both Claude tiles on the right (Rajesh Namase, 2026-12-03) */
 }
 body.portrait, body.narrow { overflow: auto; -webkit-overflow-scrolling: touch; }
 body.portrait .board {
