@@ -5,6 +5,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 ## [Unreleased]
 
 ### Added
+- `trusted_ips`: listed LAN addresses (the iPad) get the data without the panel key, and the page no longer opens
+  the key sheet before asking the Mac, so a re-added home-screen icon works with no typing.
 - Offline copy for the iPad: the page lists its files in `/panel.appcache`, so the home-screen app opens from its own
   copy while the Mac is off and retries, instead of a white screen that only a force-quit cleared. New page files reach
   the iPad through the cache's update check, then the page reloads once.

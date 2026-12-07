@@ -526,6 +526,24 @@ class DueTest(unittest.TestCase):
         self.assertNotEqual(dp.find_gh("/nonexistent/gh"), "/nonexistent/gh")
 
 
+class TrustedIpTest(unittest.TestCase):
+    def app(self, ips):
+        tmp = tempfile.mkdtemp()
+        return dp.App({"panel_key": "k", "trusted_ips": ips}, usage_dir=Path(tmp), stats=FakeStats(), home=Path(tmp),
+                      clockify_cache=Path(tmp) / "c.json")
+
+    def test_listed_lan_address_only(self):
+        app = self.app(["192.168.1.20"])
+        self.assertTrue(app.trusted_ip("192.168.1.20"))
+        self.assertTrue(app.trusted_ip("::ffff:192.168.1.20"))   # how the dual-stack socket reports IPv4
+        self.assertFalse(app.trusted_ip("192.168.1.21"))
+        self.assertFalse(app.trusted_ip("not an ip"))
+
+    def test_loopback_never_trusted_and_off_by_default(self):
+        self.assertFalse(self.app(["127.0.0.1"]).trusted_ip("127.0.0.1"))
+        self.assertFalse(self.app([]).trusted_ip("192.168.1.20"))
+        self.assertEqual(dp.DEFAULT_CONFIG["trusted_ips"], [])
+
 @unittest.skipUnless(sys.platform == "darwin", "macOS only")
 class MemoryPressureTest(unittest.TestCase):
     def test_reads_a_percent_and_a_level(self):

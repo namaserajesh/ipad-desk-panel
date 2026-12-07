@@ -54,6 +54,7 @@ The page reloads itself when the files in `web/` change, so an update reaches th
 | `clockify_api_key` | Clockify > Profile settings > API; leave empty to hide the numbers | Within a minute |
 | `clockify_paused_until` | Local time such as `"2026-12-03T22:30"`: no Clockify calls until then (the last figures stay on screen), so another script on the same key gets the hourly cap; fetching resumes on its own afterwards | Within a minute, after a restart onto this version |
 | `github_due` | `true` lists, under the sessions, your open GitHub issues whose title ends `(due YYYY-MM-DD)` and fall due within a week (overdue included), soonest first: the same `gh search issues --author=@me` the daily pending reminder uses. Needs the `gh` CLI signed in; one search every 10 minutes while the iPad is watching. Default `false` | Restart |
+| `trusted_ips` | LAN addresses answered without the panel key, e.g. `["192.168.1.20"]` for the iPad, so a re-added home-screen icon needs no typing; every other device still needs the key, and a trusted device that moves to another address just asks for it once. The Mac's own loopback never counts | Restart |
 | `gh_path` | Path to `gh` if it is not in `/opt/homebrew/bin`, `/usr/local/bin` or `/usr/bin` | Restart |
 | `aqi_key_file` | File holding a Google Air Quality API key (sent as a header only); no key, no AQI | Next fetch |
 | `panel_key`, `hook_secret` | Generated; the iPad key and the hooks' header | Restart |

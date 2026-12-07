@@ -96,6 +96,8 @@ DEFAULT_CONFIG = {
     "aqi_key_file": "~/.config/google-airquality-api-key",   # the S23 widget's key; sent as a header, never logged
     "github_due": False,             # list your open GitHub issues whose title ends "(due YYYY-MM-DD)", due within a week
     "gh_path": "",                   # path to the gh CLI; "" = look in the usual Homebrew places
+    "trusted_ips": [],               # LAN addresses answered without the panel key, e.g. ["192.168.1.20"] for the iPad;
+                                     # any other device still needs the key (and a moved device just asks for it once)
 }
 
 
@@ -950,6 +952,19 @@ class App:
             self._nets, self._nets_at = local_networks(), now
         return any(ip in net for net in self._nets)
 
+    def trusted_ip(self, host: str) -> bool:
+        """True for a LAN IPv4 sender listed in trusted_ips (checked only for keyless requests, after
+        client_allowed). Loopback never counts: the Mac itself still uses the key."""
+        try:
+            ip = ipaddress.ip_address(host.split("%")[0])
+        except ValueError:
+            return False
+        if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
+            ip = ip.ipv4_mapped
+        if not isinstance(ip, ipaddress.IPv4Address) or ip.is_loopback:
+            return False
+        return str(ip) in {str(a).strip() for a in (self.cfg.get("trusted_ips") or []) if isinstance(a, str)}
+
     def registry(self, now: float) -> dict[str, dict] | None:
         if now - self._registry_at > REGISTRY_EVERY_S:
             self._registry, self._registry_at = read_session_registry(claude_accounts(self.home)), now
@@ -1140,7 +1155,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, body, ctype, {"Content-Security-Policy": CSP, "Cache-Control": "no-cache"})
         if path == "/api/data":
             key = self.headers.get("X-Panel-Key", "")
-            if not hmac.compare_digest(key.encode(), str(self.app.cfg["panel_key"]).encode()):
+            if (not hmac.compare_digest(key.encode(), str(self.app.cfg["panel_key"]).encode())
+                    and not self.app.trusted_ip(self.client_address[0])):
                 return self._send(401, b'{"error":"key"}', "application/json")
             self.app.last_seen = now
             body = json.dumps(self.app.data(now), separators=(",", ":")).encode()

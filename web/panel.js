@@ -891,8 +891,9 @@
   }
   function poll() {
     if (document.hidden) { return; }   // resumes on visibilitychange
-    var key = storeGet(STORE.key);
-    if (!key) { state.conn = 'auth'; applyClasses(); showLogin(false, ''); return; }
+    // no stored key is fine: a trusted device (its address is in trusted_ips on the Mac) is answered without one,
+    // and the key sheet opens only if the Mac says no
+    var key = storeGet(STORE.key) || '';
     request(key, function (result, data) {
       if (result === 'ok') {
         if (state.reloadPending && !openSheetEl) { window.location.reload(); return; }
@@ -909,7 +910,7 @@
         state.conn = 'auth'; state.failures += 1;
         render();
         if (!state.authDismissed && !(openSheetEl && openSheetEl.id === 'login')) {
-          showLogin(false, 'That key didn’t match. Check it on the Mac and type it again.');
+          showLogin(false, key ? 'That key didn’t match. Check it on the Mac and type it again.' : '');
         }
         schedule(POLL_MS * 4);
       } else {
