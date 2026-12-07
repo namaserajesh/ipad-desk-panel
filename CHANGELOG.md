@@ -5,6 +5,9 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 ## [Unreleased]
 
 ### Added
+- Offline copy for the iPad: the page lists its files in `/panel.appcache`, so the home-screen app opens from its own
+  copy while the Mac is off and retries, instead of a white screen that only a force-quit cleared. New page files reach
+  the iPad through the cache's update check, then the page reloads once.
 - Due on GitHub: with `github_due` on, the Sessions tile lists open issues titled `(due YYYY-MM-DD)` that fall due
   within a week, soonest first (4 rows, then a count); late in red, today in orange. Design mode has a sample.
 
@@ -16,6 +19,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
   Claude usage tile, so both Claude tiles share one side. Reading and focus order follow (sessions last).
 
 ### Fixed
+- The log no longer fills with tracebacks when the iPad drops a connection (sleep, app closed): 49 on 2026-12-06.
 - Clockify tile at 1024x768: the goal lines no longer run out of the tile's bottom and right edge; the stats
   column is wider and tighter, and the goal lines wrap instead of overflowing.
 - Tile headers: the right-hand text ("Updated 54 min ago", "3 working") shares the title's 20 px line and starts at

@@ -55,6 +55,12 @@ STATIC_FILES = {
     "/apple-touch-icon-precomposed.png": ("apple-touch-icon.png", "image/png"),
     "/favicon.ico": ("apple-touch-icon.png", "image/png"),
 }
+# Offline copy for the iPad (HTML5 Application Cache, which iOS 12 Safari keeps for home-screen apps over plain http,
+# where service workers need https): with it the app opens even while the Mac is off and retries, instead of a white
+# screen that only a force-quit clears (2026-12-03 and 2026-12-07). The page itself (/) is cached as the master entry;
+# /api/data is never cached (NETWORK: *). The version line changes with web_version(), which makes the iPad refetch.
+APPCACHE_PATH = "/panel.appcache"
+APPCACHE_FILES = ("panel.css", "panel.js", "apple-touch-icon.png")
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; "
        "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 
@@ -843,6 +849,11 @@ def web_version() -> int:
     return int(newest)
 
 
+def appcache_manifest(version: int) -> str:
+    return "CACHE MANIFEST\n# Desk Panel page version %d\n\nCACHE:\n%s\n\nNETWORK:\n*\n" % (
+        version, "\n".join(APPCACHE_FILES))
+
+
 # ---- application state ------------------------------------------------------------------------------------------
 
 def parse_due_issues(items, today: date, days_ahead: int = DUE_DAYS_AHEAD) -> list[dict]:
@@ -1117,6 +1128,9 @@ class Handler(BaseHTTPRequestHandler):
         if not self.app.client_allowed(self.client_address[0], now):
             return self._send(403, b"forbidden")
         path = self.path.split("?", 1)[0]
+        if path == APPCACHE_PATH:   # always answered: a 404 here would make the iPad delete its offline copy
+            return self._send(200, appcache_manifest(web_version()).encode(), "text/cache-manifest; charset=utf-8",
+                              {"Cache-Control": "no-cache"})
         if path in STATIC_FILES:
             name, ctype = STATIC_FILES[path]
             try:
@@ -1184,6 +1198,12 @@ class Server(ThreadingHTTPServer):
     def server_bind(self) -> None:
         self.socket.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
         super().server_bind()
+
+    def handle_error(self, request, client_address) -> None:
+        # the iPad drops connections when it sleeps or the app closes: not an error (49 tracebacks on 2026-12-06)
+        if isinstance(sys.exc_info()[1], (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, TimeoutError)):
+            return
+        super().handle_error(request, client_address)
 
     def process_request(self, request, client_address) -> None:
         if not self._slots.acquire(blocking=False):

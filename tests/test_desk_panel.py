@@ -421,6 +421,32 @@ class HttpTest(unittest.TestCase):
         self.assertIn(b"panel.js", body)
         self.assertEqual(self.req("/../desk_panel.py")[0], 404)
 
+    def test_offline_manifest(self):
+        status, headers, body = self.req("/panel.appcache")
+        self.assertEqual(status, 200)
+        self.assertTrue(headers["Content-Type"].startswith("text/cache-manifest"))
+        self.assertEqual(headers["Cache-Control"], "no-cache")
+        text = body.decode()
+        self.assertTrue(text.startswith("CACHE MANIFEST\n"))
+        self.assertIn("# Desk Panel page version %d" % dp.web_version(), text)
+        for name in dp.APPCACHE_FILES:
+            self.assertIn(name, text)
+            self.assertIn("/" + name, dp.STATIC_FILES)   # every cached file is one the server actually serves
+        self.assertIn("NETWORK:\n*", text)                # /api/data always goes to the Mac
+        self.assertNotIn("api", text)
+        self.assertIn(b'manifest="panel.appcache"', self.req("/")[2])
+
+    def test_dropped_connections_are_not_logged(self):
+        import io
+        from contextlib import redirect_stderr
+        buf = io.StringIO()
+        with redirect_stderr(buf):
+            try:
+                raise BrokenPipeError(32, "Broken pipe")
+            except BrokenPipeError:
+                self.server.handle_error(None, ("::1", 1))
+        self.assertEqual(buf.getvalue(), "")
+
     def test_data_needs_key(self):
         self.assertEqual(self.req("/api/data")[0], 401)
         self.assertEqual(self.req("/api/data", headers={"X-Panel-Key": "wrong"})[0], 401)

@@ -856,6 +856,25 @@
     xhr.send();
   }
   function schedule(ms) { if (state.pollTimer) { clearTimeout(state.pollTimer); } state.pollTimer = setTimeout(poll, ms); }
+
+  // ---- offline copy (Application Cache): the page opens from the iPad's own copy even while the Mac is off ----
+  // A cached page loads the OLD files first; new files arrive in the background and fire updateready, then we swap
+  // and reload once (never under an open sheet). Browsers without Application Cache (Chrome, Brave) keep the old path.
+  var appCache = window.applicationCache;
+  function cacheActive() { return !!(appCache && appCache.status !== 0); }   // 0 = UNCACHED: page not from a cache
+  function reloadWhenFree() { if (openSheetEl) { state.reloadPending = true; } else { window.location.reload(); } }
+  if (appCache && appCache.addEventListener) {
+    appCache.addEventListener('updateready', function () {
+      try { appCache.swapCache(); } catch (e) { /* nothing to swap: the reload still fetches the newest copy */ }
+      reloadWhenFree();
+    }, false);
+  }
+  function askForNewFiles() {
+    if (state.cacheAskedAt && nowMs() - state.cacheAskedAt < 60000) { return; }   // one check a minute at most
+    state.cacheAskedAt = nowMs();
+    try { appCache.update(); } catch (e) { reloadWhenFree(); }   // update() throws when no cache exists yet
+  }
+
   function accept(data) {
     state.data = data; state.lastOk = nowMs(); state.everLoaded = true; state.failures = 0; state.conn = 'live';
     state.authDismissed = false;
@@ -868,9 +887,12 @@
     if (!key) { state.conn = 'auth'; applyClasses(); showLogin(false, ''); return; }
     request(key, function (result, data) {
       if (result === 'ok') {
-        // new page files on the Mac: reload once, but never under an open sheet (timers survive: they are stored)
+        if (state.reloadPending && !openSheetEl) { window.location.reload(); return; }
+        // new page files on the Mac: reload once, but never under an open sheet (timers survive: they are stored).
+        // From the offline copy, a plain reload would show the old copy again: ask for the new files instead and
+        // reload when they have arrived (updateready above).
         if (state.webVersion && data.web_version && data.web_version !== state.webVersion && !openSheetEl) {
-          window.location.reload(); return;
+          if (cacheActive()) { askForNewFiles(); } else { window.location.reload(); return; }
         }
         accept(data);
         render(); schedule(POLL_MS);
