@@ -851,6 +851,25 @@ def web_version() -> int:
     return int(newest)
 
 
+def host_is_direct(host_header: str) -> bool:
+    """True when the request names the Mac by IP literal, localhost or a .local name. A DNS-rebinding page always
+    sends its own domain here, so keyless (trusted_ips) access is refused for it."""
+    host = str(host_header or "").strip().lower()
+    if host.startswith("["):                       # [v6]:port
+        host = host[1:host.find("]")] if "]" in host else ""
+    elif host.count(":") == 1:                     # name:port or v4:port
+        host = host.rsplit(":", 1)[0]
+    if not host:
+        return False
+    if host == "localhost" or host.endswith(".local"):
+        return True
+    try:
+        ipaddress.ip_address(host)
+        return True
+    except ValueError:
+        return False
+
+
 def appcache_manifest(version: int) -> str:
     return "CACHE MANIFEST\n# Desk Panel page version %d\n\nCACHE:\n%s\n\nNETWORK:\n*\n" % (
         version, "\n".join(APPCACHE_FILES))
@@ -1156,7 +1175,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/data":
             key = self.headers.get("X-Panel-Key", "")
             if (not hmac.compare_digest(key.encode(), str(self.app.cfg["panel_key"]).encode())
-                    and not self.app.trusted_ip(self.client_address[0])):
+                    and not (self.app.trusted_ip(self.client_address[0])
+                             and host_is_direct(self.headers.get("Host", "")))):   # no keyless DNS rebinding
                 return self._send(401, b'{"error":"key"}', "application/json")
             self.app.last_seen = now
             body = json.dumps(self.app.data(now), separators=(",", ":")).encode()

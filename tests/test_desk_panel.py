@@ -539,6 +539,12 @@ class TrustedIpTest(unittest.TestCase):
         self.assertFalse(app.trusted_ip("192.168.1.21"))
         self.assertFalse(app.trusted_ip("not an ip"))
 
+    def test_host_must_name_the_mac_directly(self):
+        for ok in ("192.168.1.8:8790", "192.168.1.8", "[fe80::1]:8790", "localhost:8790", "iMac.local:8790"):
+            self.assertTrue(dp.host_is_direct(ok), ok)
+        for bad in ("evil.example:8790", "evil.example", "192.168.1.8.nip.io:8790", "", "[broken"):
+            self.assertFalse(dp.host_is_direct(bad), bad)
+
     def test_loopback_never_trusted_and_off_by_default(self):
         self.assertFalse(self.app(["127.0.0.1"]).trusted_ip("127.0.0.1"))
         self.assertFalse(self.app([]).trusted_ip("192.168.1.20"))
