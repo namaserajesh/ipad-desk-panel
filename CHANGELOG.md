@@ -9,7 +9,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
   copy while the Mac is off and retries, instead of a white screen that only a force-quit cleared. New page files reach
   the iPad through the cache's update check, then the page reloads once.
 - Due on GitHub: with `github_due` on, the Sessions tile lists open issues titled `(due YYYY-MM-DD)` that fall due
-  within a week, soonest first (4 rows, then a count); late in red, today in orange. Design mode has a sample.
+  within a week, soonest first: two rows show and the rest scroll, with a count of rows below; late in red, today in
+  orange. Design mode has a sample.
 
 ### Changed
 - Mac tile: memory shows memory pressure (Normal, High, Critical, colored by the kernel's pressure level) instead of

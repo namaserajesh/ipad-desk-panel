@@ -406,8 +406,9 @@ body.kbd .sessions:focus { outline-offset: -3px; }
 .due-head { display: flex; align-items: baseline; justify-content: space-between; }
 .due-title { margin: 0; font-size: 15px; font-weight: 600; }
 .due-meta { margin-left: 12px; font-size: 13px; color: var(--color-text-secondary); white-space: nowrap; }
-.due-list { margin-top: 2px; }
-.due-row { display: flex; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--color-separator); }
+.due-list { margin-top: 2px; max-height: 64px; overflow-y: auto; -webkit-overflow-scrolling: touch; }   /* two rows, then scroll */
+body.kbd .due-list:focus { outline-offset: -3px; }
+.due-row { display: flex; align-items: center; box-sizing: border-box; height: 32px; border-bottom: 1px solid var(--color-separator); }
 .due-row:last-child { border-bottom: 0; }
 .due-name { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .due-when { -webkit-flex: none; flex: none; margin-left: 12px; font-size: 15px; color: var(--color-text-secondary); }

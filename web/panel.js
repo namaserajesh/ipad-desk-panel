@@ -568,7 +568,7 @@
   }
 
   // ---- GitHub due list (open issues titled "(due YYYY-MM-DD)", within a week) ----
-  var DUE_MAX = 4, dueSig = '';
+  var DUE_MAX = 50, dueSig = '';   // all of the week's rows; the list shows 2 and scrolls (Rajesh Namase, 2026-12-07)
   var WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   var WEEKDAYS_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   function demoDue() {
@@ -589,6 +589,7 @@
     return days < 0 ? 'overdue by ' + (-days) + (days === -1 ? ' day' : ' days') : days === 0 ? 'due today' :
       days === 1 ? 'due tomorrow' : 'due ' + dueWeekday(days, WEEKDAYS_LONG);
   }
+  var DUE_ROW_PX = 32;   // matches .due-row height in panel.css; the list is two rows tall
   function renderDue(data) {
     var box = $('due'), list = $('due-list'), demo = d('demoDue') === 'demo';
     var rows = demo ? demoDue() : (state.data && data.due) || [];
@@ -618,9 +619,16 @@
     var old = !demo && data.due_state === 'error';
     setText('due-meta', meta.join(' · ') + (old ? ' · not updated' : ''));
     box.classList.toggle('is-old', old);
-    setHidden('due-more', rows.length <= DUE_MAX);
-    setText('due-more', '+' + (rows.length - DUE_MAX) + ' more this week');
+    dueMore();
   }
+  // same cue as the sessions list: how many rows sit below the fold, only while some do; kept current while scrolling
+  function dueMore() {
+    var list = $('due-list'), n = list.children.length;
+    var below = Math.max(0, n - Math.round((list.scrollTop + list.clientHeight) / DUE_ROW_PX));
+    setHidden('due-more', below === 0);
+    setText('due-more', below + ' more · scroll the list');
+  }
+  $('due-list').addEventListener('scroll', dueMore, false);
 
   // ---- Clockify ----
   function demoClockify(data) {
