@@ -550,6 +550,17 @@ class TrustedIpTest(unittest.TestCase):
         self.assertFalse(self.app([]).trusted_ip("192.168.1.20"))
         self.assertEqual(dp.DEFAULT_CONFIG["trusted_ips"], [])
 
+class PythonWatchTest(unittest.TestCase):
+    def test_running_python_is_present(self):
+        self.assertFalse(dp.python_files_gone(os.path.dirname(os.__file__)))
+
+    def test_deleted_folder_is_noticed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "os.py").write_text("")
+            self.assertFalse(dp.python_files_gone(tmp))
+        self.assertTrue(dp.python_files_gone(tmp))   # the folder is gone now
+
+
 @unittest.skipUnless(sys.platform == "darwin", "macOS only")
 class MemoryPressureTest(unittest.TestCase):
     def test_reads_a_percent_and_a_level(self):

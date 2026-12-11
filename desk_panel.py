@@ -870,6 +870,16 @@ def host_is_direct(host_header: str) -> bool:
         return False
 
 
+PYTHON_WATCH_S = 60
+
+
+def python_files_gone(stdlib_dir: str) -> bool:
+    """True when the folder this Python loads its standard library from has disappeared, as when Homebrew upgrades
+    Python and deletes the old version under a running process (2026-12-11: 3.15.2 -> 3.15.3 at 10:40, the panel
+    failed on its next lazy import of traceback and stopped answering)."""
+    return not os.path.isfile(os.path.join(stdlib_dir, "os.py"))
+
+
 def appcache_manifest(version: int) -> str:
     return "CACHE MANIFEST\n# Desk Panel page version %d\n\nCACHE:\n%s\n\nNETWORK:\n*\n" % (
         version, "\n".join(APPCACHE_FILES))
@@ -1109,6 +1119,13 @@ class App:
                 self.due_state = "error"
                 log(f"github due: {type(exc).__name__}: {str(exc)[:120]}")
 
+    def python_watch_loop(self, stdlib_dir: str) -> None:
+        # exit cleanly once our Python is gone; launchd (KeepAlive) starts us again on the new one within seconds
+        while not self.stop.wait(PYTHON_WATCH_S):
+            if python_files_gone(stdlib_dir):
+                log("python: its files were removed (upgraded underneath us); exiting so launchd restarts on the new one")
+                os._exit(0)   # no clean shutdown: that path may import modules that no longer exist
+
     def air_loop(self) -> None:
         next_at = 0.0
         while not self.stop.wait(5):
@@ -1268,6 +1285,7 @@ def main(argv: list[str]) -> int:
     server = Server(("::", int(cfg["port"])), Handler, app)
     for target in (app.stats_loop, app.weather_loop, app.air_loop, app.clockify_loop, app.due_loop):
         threading.Thread(target=target, daemon=True).start()
+    threading.Thread(target=app.python_watch_loop, args=(os.path.dirname(os.__file__),), daemon=True).start()
     nets = ", ".join(str(n) for n in local_networks()) or "none found"
     log(f"Desk Panel {VERSION} on port {cfg['port']}; LAN subnets: {nets}")
     try:

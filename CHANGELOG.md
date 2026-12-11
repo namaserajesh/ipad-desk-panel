@@ -22,6 +22,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
   Claude usage tile, so both Claude tiles share one side. Reading and focus order follow (sessions last).
 
 ### Fixed
+- The helper exits on its own once Homebrew deletes the Python it runs on, so launchd restarts it on the new
+  version within about 90 seconds; on 2026-12-11 the 3.15.2 to 3.15.3 upgrade left it answering nothing for 3 hours.
 - The log no longer fills with tracebacks when the iPad drops a connection (sleep, app closed): 49 on 2026-12-06.
 - Clockify tile at 1024x768: the goal lines no longer run out of the tile's bottom and right edge; the stats
   column is wider and tighter, and the goal lines wrap instead of overflowing.
