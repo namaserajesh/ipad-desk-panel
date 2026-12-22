@@ -4,6 +4,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-22
+
 ### Added
 - `trusted_ips`: listed LAN addresses (the iPad) get the data without the panel key, and the page no longer opens
   the key sheet before asking the Mac, so a re-added home-screen icon works with no typing.
@@ -13,24 +15,6 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Due on GitHub: with `github_due` on, the Sessions tile lists open issues titled `(due YYYY-MM-DD)` that fall due
   within a week, soonest first: two rows show and the rest scroll, with a count of rows below; late in red, today in
   orange. Design mode has a sample.
-
-### Changed
-- Mac tile: memory shows memory pressure (Normal, High, Critical, colored by the kernel's pressure level) instead of
-  GB used, which always looks nearly full because macOS fills spare RAM with cache.
-- The "Can't reach the Mac" line names the address it is trying, so a changed Mac address shows at a glance.
-- Landscape layout: Clockify and Mac now sit on the left and the Claude Code sessions list on the right, under the
-  Claude usage tile, so both Claude tiles share one side. Reading and focus order follow (sessions last).
-
-### Fixed
-- The helper exits on its own once Homebrew deletes the Python it runs on, so launchd restarts it on the new
-  version within about 90 seconds; on 2026-12-11 the 3.15.2 to 3.15.3 upgrade left it answering nothing for 3 hours.
-- The log no longer fills with tracebacks when the iPad drops a connection (sleep, app closed): 49 on 2026-12-06.
-- Clockify tile at 1024x768: the goal lines no longer run out of the tile's bottom and right edge; the stats
-  column is wider and tighter, and the goal lines wrap instead of overflowing.
-- Tile headers: the right-hand text ("Updated 54 min ago", "3 working") shares the title's 20 px line and starts at
-  the same height as the title's capitals, so the space above both matches, on Safari 12 too.
-
-### Added
 - A chime and an orange outline on the Sessions tile when a session starts waiting for you; Settings can turn the
   sound off, and the tile says when the iPad needs a tap before it may play sound.
 - Working rows name the last tool used ("Working · Bash · 3 min").
@@ -47,10 +31,24 @@ All notable changes to this project are documented here. Format: [Keep a Changel
   the hourly cap; the cached figures stay on screen, and fetching resumes on its own once the time passes.
 
 ### Changed
+- Mac tile: memory shows memory pressure (Normal, High, Critical, colored by the kernel's pressure level) instead of
+  GB used, which always looks nearly full because macOS fills spare RAM with cache.
+- The "Can't reach the Mac" line names the address it is trying, so a changed Mac address shows at a glance.
+- Landscape layout: Clockify and Mac now sit on the left and the Claude Code sessions list on the right, under the
+  Claude usage tile, so both Claude tiles share one side. Reading and focus order follow (sessions last).
 - Clockify is fetched 10 times an hour (every 6 minutes), leaving room for other scripts on the same API key.
 - Weather icons are multicolor for every condition: white clouds, yellow sun and lightning, blue rain.
 - Night style defaults to Dim, which keeps each widget's colors; Red is still in Settings.
 - Usage bars are green, amber from 75% and red from 90%, so a limit near its end reads at a glance.
+
+### Fixed
+- The helper exits on its own once Homebrew deletes the Python it runs on, so launchd restarts it on the new
+  version within about 90 seconds; on 2026-12-11 the 3.15.2 to 3.15.3 upgrade left it answering nothing for 3 hours.
+- The log no longer fills with tracebacks when the iPad drops a connection (sleep, app closed): 49 on 2026-12-06.
+- Clockify tile at 1024x768: the goal lines no longer run out of the tile's bottom and right edge; the stats
+  column is wider and tighter, and the goal lines wrap instead of overflowing.
+- Tile headers: the right-hand text ("Updated 54 min ago", "3 working") shares the title's 20 px line and starts at
+  the same height as the title's capitals, so the space above both matches, on Safari 12 too.
 
 ## [0.2.0] - 2026-12-02
 

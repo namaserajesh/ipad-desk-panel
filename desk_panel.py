@@ -37,7 +37,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 HERE = Path(__file__).resolve().parent
 WEB_DIR = HERE / "web"
 CONFIG_DIR = Path(os.environ.get("DESK_PANEL_CONFIG_DIR", str(Path.home() / ".config" / "desk-panel")))
